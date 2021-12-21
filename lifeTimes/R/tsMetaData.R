@@ -1,7 +1,7 @@
 # tsMetaData!
 
 #select unique identifying columns and associated metadata
-
+#This is where metadata are defined and chosen before CCF
 # metaData <<- c("cellNumber","fieldNumber","Treatment","Row","Column","Plate") # list of column names for metadata
 
 tsMetaData <- function(clustR, columsForMetaData = metaData) {
@@ -10,6 +10,8 @@ tsMetaData <- function(clustR, columsForMetaData = metaData) {
 
   CellID_metaData <- clustR %>% #Make metadata chart
     select(all_of(metaData))
+
+  # outputCCFdata_withMetaData <- metaData_ccf_join(outputCCF) #run metaData_ccf_join on output of CCF ans save results
 
   return(CellID_metaData)
 }
