@@ -13,6 +13,7 @@ clusterPlot <- function(df_clusteredZeroLag = clusteredZeroLag, plotType = c("co
 
   # !!sym(plotType) := eval(parse(text = plotType))
 # ?match.arg()
+  library(ggdendro)
   library(ggplot2)
 
   #create dendrogram plot
