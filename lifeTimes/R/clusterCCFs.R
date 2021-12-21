@@ -1,14 +1,25 @@
 # clusterCCFs !
 
 #TODO: in future can make summary fo cluster by different options, eg. cluster by max lag rather than lag 0, or cluster by other thing
-
-# Cluster cross correlations by coefficient at lag 0
-outputCCF <- timesChain() #getouput of all steps up until CCF
+# getwd()
+#  setwd(paste0(getwd(),"/R"))
+# # Cluster cross correlations by coefficient at lag 0
+# outputCCF <- timesChain() #getouput of all steps up until CCF
 
 # head(join_outputCCFdata)
 # colnames(join_outputCCFdata)
 # join_outputCCFdata$anCCF_ACF
 # Visualise data by organizing into a heatmap through correlation at lag zero
+#
+
+#Resources on clustering and dendrograms
+##https://stackoverflow.com/questions/42047896/joining-a-dendrogram-and-a-heatmap
+#https://yulab-smu.top/treedata-book/chapter12.html
+#https://ggplot2-book.org/facet.html
+
+
+#ggokit dendrograms and heatmaps
+#https://jcoliver.github.io/learn-r/008-ggplot-dendrograms-and-heatmaps.html
 
 outputCCFdata_withMetaData <- metaData_ccf_join(outputCCF) #run metaData_ccf_join on output of CCF ans save results
 
@@ -27,7 +38,7 @@ sum_outputCCFdata_withMetaData <- left_join(outputCCFdata_withMetaData, mean_ccf
 
 #remove features that are same for cell and nucleus #Todo, remove unused factor levels eg. coords
 identicalMeasuresAt0 <- sum_outputCCFdata_withMetaData[sum_outputCCFdata_withMetaData$meanLAGzero ==1, ]
-unq_identicalFeatures <- c(unique(identicalColumns$an_CCF_Feature))
+unq_identicalFeatures <- c(unique(identicalMeasuresAt0$an_CCF_Feature))
 print(paste("Warning: feature ",unq_identicalFeatures,"has correlation 1 at lag zero and will be removed"))
 # subset_sum_outputCCFdata_withMetaData <- sum_outputCCFdata_withMetaData[sum_outputCCFdata_withMetaData$meanLAGzero !=1, ] #subset to remove perfectly correlated features
 # unique(subset_sum_outputCCFdata_withMetaData$an_CCF_Feature)
@@ -45,33 +56,25 @@ m_wide_subset_sum_join_outputCCFdata <- subset_sum_join_outputCCFdata %>% #make 
   pivot_wider(
     id_col = c("meanLAGzero","an_CCF_Feature","Treatment"),
     names_from = "Treatment",
-    values_from = "meanLAGzero"
-  )
+    values_from = "meanLAGzero")
 
-m_wide_subset_sum_join_outputCCFdata
-
-#resume from here
-
-str(m_wide_subset_sum_join_outputCCFdata)
-
-
-#cluster data by mean correlation at lag zero
-```{r}
-
-#add rownames and remove first column to make numeric matrix
-rnames_m_wide_subset_sum_join_outputCCFdata <- m_wide_subset_sum_join_outputCCFdata
-rownames(rnames_m_wide_subset_sum_join_outputCCFdata) <- m_wide_subset_sum_join_outputCCFdata$an_CCF_Feature
-
-mCCF_lagZero <- as.matrix(rnames_m_wide_subset_sum_join_outputCCFdata[-1]) #make a matrix
+mCCF_lagZero <- as.matrix(m_wide_subset_sum_join_outputCCFdata[-1]) #make a numerical only matrix of mean correlation at lag zero, by removing first column
 rownames(mCCF_lagZero) <-  m_wide_subset_sum_join_outputCCFdata$an_CCF_Feature # add rownames to matrix
 
+#cluster matrix
 row.order <- hclust(dist(mCCF_lagZero))$order # get row order from clustered matrix and set this as a  variable
 col.order <- hclust(dist(t(mCCF_lagZero)))$order # get column order from clustered matrix and set this as a variable
+mCCF_lagZero[row.order, col.order] #display matrix organised by rows and columns
 
-row.order
-col.order
+#make dendrogram
+treatmentDendrogram <- as.dendrogram(hclust(dist(t(mCCF_lagZero)))) #make dendrogram
 
-mCCF_lagZero[row.order, col.order]
+library("ggdendro")
+draw_treatmentDendrogram <- ggdendrogram(treatmentDendrogram)
+draw_treatmentDendrogram
+# draw_treatmentDendrogram
+# row.order
+# col.order
 
 # get list of rows with names for ordering (order the factor this way)
 featureOrder <- m_wide_subset_sum_join_outputCCFdata$an_CCF_Feature # make the features a variable called feature order
@@ -84,49 +87,14 @@ featureOrder
 treatmentOrder <- colnames(mCCF_lagZero)
 newTreatmentOrder <- treatmentOrder[col.order]
 treatmentOrder <- factor(treatmentOrder, levels = newTreatmentOrder)
-
+treatmentOrder
 #update main dataframe (update the factor levels for Treatments and Features, to be based on clustering)
 subset_sum_join_outputCCFdata$Treatment <- factor(subset_sum_join_outputCCFdata$Treatment, levels =newTreatmentOrder)
 subset_sum_join_outputCCFdata$an_CCF_Feature  <- factor(subset_sum_join_outputCCFdata$an_CCF_Feature, levels = newFeatureOrder)
 
+df_clusteredZeroLag <- subset_sum_join_outputCCFdata
+
+return(subset_sum_join_outputCCFdata) #returns data with factor levels organised by clustering #in future could include distance metrics
+}
 
 
-#plot unclustered and clustered data
-```{r}
-# library(ggplot2)
-ggplot(subset_sum_join_outputCCFdata, aes(x =anCCF_LAG, y = anCCF_ACF, group = an_CCF_ObjectID))+
-  geom_line(alpha = 0.1)+
-  facet_wrap(~an_CCF_Feature)+
-  stat_summary(aes(y = anCCF_ACF,group=1), fun.y=mean, colour="darkorange", geom="line",group=1, size = 1)+
-  theme_classic()
-
-# join_outputCCFdata
-ggplot(subset_sum_join_outputCCFdata, aes(x =anCCF_LAG, y = anCCF_ACF, group = an_CCF_ObjectID, color = Treatment))+
-  geom_line(alpha = 0.1)+
-  facet_grid( vars(an_CCF_Feature),vars(Treatment) )+
-  stat_summary(aes(y = anCCF_ACF,group=1), fun.y=mean, colour="gray20", geom="line",group=1, size = 1)+
-  theme_classic()
-
-#Clustered, and coloured by mean, with identicle feature removed
-ggplot(subset_sum_join_outputCCFdata[,],
-       aes(x =subset_sum_join_outputCCFdata$anCCF_LAG, y = subset_sum_join_outputCCFdata$anCCF_ACF, group = subset_sum_join_outputCCFdata$an_CCF_ObjectID, color = subset_sum_join_outputCCFdata$meanLAGzero))+
-  geom_line(alpha = 0.5)+
-  scale_color_viridis_c(option ="magma")+
-  facet_grid( vars(an_CCF_Feature),vars(Treatment) )+
-  stat_summary(aes(y = subset_sum_join_outputCCFdata$anCCF_ACF,group=1), fun.y=mean, colour="gray20", geom="line",group=1, size = 1)+
-  theme_classic()
-
-#Clustered and background coloured
-ggplot(subset_sum_join_outputCCFdata[,],
-       aes(x =subset_sum_join_outputCCFdata$anCCF_LAG, y = subset_sum_join_outputCCFdata$anCCF_ACF, group = subset_sum_join_outputCCFdata$an_CCF_ObjectID))+
-  geom_rect(data=subset_sum_join_outputCCFdata, aes(ymin=-1, ymax=1, xmin=-15,
-                                                    xmax=15, fill=subset_sum_join_outputCCFdata$meanLAGzero, color = subset_sum_join_outputCCFdata$meanLAGzero), alpha =0.1)+
-
-  geom_line(alpha = 0.5)+
-  scale_color_viridis_c(option ="magma")+
-  scale_fill_viridis_c(option ="magma")+
-  facet_grid( vars(an_CCF_Feature),vars(Treatment) )+
-  stat_summary(aes(y = subset_sum_join_outputCCFdata$anCCF_ACF,group=1), fun.y=mean, colour="darkorange", geom="line",group=1, size = 1)+
-  theme_classic()
-
-```
