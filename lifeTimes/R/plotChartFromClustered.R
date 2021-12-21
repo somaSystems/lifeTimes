@@ -1,12 +1,18 @@
 # plotChartFromClustered!
+#return plot from function (requires print() apparently)
+#https://stackoverflow.com/questions/11799317/custom-function-ggplot-and-return-values#
+#https://stackoverflow.com/questions/9057006/getting-strings-recognized-as-variable-names-in-r
 
-clusterPlot <- function(df_clusteredZeroLag, plotType = c("compoundPlot","draw_treatmentDendrogram","plt_dendr","heatmapLagZero","rawTraces","clusteredLines"){
+clusterPlot <- function(df_clusteredZeroLag, plotType = c("compoundPlot","draw_treatmentDendrogram","plt_dendr","heatmapLagZero","rawTraces","clusteredLines")){
   #create heatmap ggplot
   #https://stackoverflow.com/questions/4683405/function-default-arguments-and-named-values
   subset_sum_join_outputCCFdata <-  df_clusteredZeroLag
 
   plotType <- match.arg(plotType)
+  ensym_plotType <- rlang::sym(plotType)
 
+  # !!sym(plotType) := eval(parse(text = plotType))
+# ?match.arg()
   library(ggplot2)
 
   #create dendrogram plot
@@ -59,11 +65,12 @@ clusterPlot <- function(df_clusteredZeroLag, plotType = c("compoundPlot","draw_t
   # print(draw_treatmentDendrogram, vp = viewport(x = 0.4, y = 0.9, width = 0.8, height = 1))
 
   library(ggpubr)
-  compountPlot <- ggarrange(plt_dendr, heatmap_CCF + rremove("x.text"),
+  compoundPlot <- ggarrange(plt_dendr, heatmap_CCF + rremove("x.text"),
                             heights = c(1, 4),
                             align = "v",
                             # labels = c("A", "B", "C"),
                             ncol = 1, nrow = 2)
+
   #
   #
   #
@@ -116,6 +123,7 @@ clusterPlot <- function(df_clusteredZeroLag, plotType = c("compoundPlot","draw_t
   #   facet_grid( vars(an_CCF_Feature),vars(Treatment) )+
   #   stat_summary(aes(y = subset_sum_join_outputCCFdata$anCCF_ACF,group=1), fun.y=mean, colour="darkorange", geom="line",group=1, size = 1)+
   #   theme_classic()
-
-  return(plotType)
+# return(compoundPlot)
+  # print(ensym_plotType)
+   return(eval(ensym_plotType))
 }
