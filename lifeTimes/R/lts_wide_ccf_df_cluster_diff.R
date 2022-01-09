@@ -1,5 +1,6 @@
 #' lts_wide_ts_to_ccf
 #' @import magrittr
+#' @importFrom magrittr "%>%"
 #' @param .tsData tidy time series data
 #' @param .time name of the "time" variable
 #' @param .compare_categorical names of categorical or explanatory variables to compare CCFs by. In future releases of this function, if there is only one explanatory variable, it will be possible to include a key of set of ".pairedComparisons".
@@ -14,6 +15,7 @@
 # examples lts_wide_ts_to_ccf(lts_cast_ts <- lts_tsToWide(),lts_variables <- lts_defineVars())
 #'
 
+# lifeTimesChain <- function(){
 
 lts_defineVars <- function(.tsData = NULL,
                            .time = c("dayOfseason"),
@@ -50,15 +52,15 @@ lts_defineVars <- function(.tsData = NULL,
 
   return(lts_variables)
 }
+lts_variables <-lts_defineVars()
 
 
 
+lts_tsToWide <- function(.lts_variables = lts_variables){
 
-lts_tsToWide <- function(.lts_variables = NULL){
-
-  if(is.null(.lts_variables)){
-    .lts_variables = lts_variables
-  }
+  # if(is.null(.lts_variables)){
+  #   .lts_variables = lts_variables
+  # }
 
   variablesToCompare <- unlist(.lts_variables$lts_pariedComparisons, use.names = FALSE)
 
@@ -165,7 +167,7 @@ lts_ccf_df <- function(.lts_ccflist = lts_ccf_list_out){
 }
 lts_dfccf <<- lts_ccf_df()
 
-lts_dfccf
+
 
 
 
@@ -454,10 +456,13 @@ leadLagCorr_diffs <- function(
                                     list(medDiff_meanLag_lts_clusterCCFs = medDiff_meanLag_lts_clusterCCFs))
 
 
+  lts_clusterOutput_LAGranges <- .lts_clusterOutput_withDiffs
 
-
-  return(.lts_clusterOutput_withDiffs)
+  return(lts_clusterOutput_LAGranges)
 }
 
 lts_clusterOutput_LAGranges <<- leadLagCorr_diffs()
 
+return(lts_clusterOutput_LAGranges)
+# }
+# lts <- lifeTimesChain()
