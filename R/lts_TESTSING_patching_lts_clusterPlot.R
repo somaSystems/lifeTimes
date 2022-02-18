@@ -18,7 +18,8 @@
 
 # # lts_clusterOutput
 lts_clustPlot <- function(
-  .lts_output = NULL, plotType = c("compoundPlot","draw_treatmentDendrogram","plt_dendr","heatmapLagZero","rawTraces","clusteredLines")){
+  .lts_output = lts_cluster,
+   plotType = c("compoundPlot","draw_treatmentDendrogram","plt_dendr","heatmapLagZero","rawTraces","clusteredLines")){
 
 # # lts_clusterPlot <- function(
 #   .lts_output = lts_cluster
@@ -163,12 +164,12 @@ lts_clustPlot <- function(
   lts_heatmapAnno[category2_name] <-  factor(lts_heatmapAnno[,.lts_output$lts_variables$lts_compare_by[[2]] ], levels = category2_levels)
   str(lts_heatmapAnno)
 
-  heatmapLagZero <- ggplot()+
-    geom_rect(data=lts_heatmapAnno,
+  heatmapLagZero <- ggplot2::ggplot()+
+    ggplot2::geom_rect(data=lts_heatmapAnno,
               aes(ymin=-Inf, ymax=Inf,
                   xmin=-Inf, xmax=Inf,
                   fill= catGroups_mean_corr_atModeLAG), alpha =0.5)+
-    geom_line(data = subset_sum_join_outputCCFdata, aes(x =theLAG,
+    ggplot2::geom_line(data = subset_sum_join_outputCCFdata, aes(x =theLAG,
                                                         y = theCCF,
                                                         group = !!sym(.lts_output$lts_variables$lts_uniqueID_colname)), alpha = 0.5, color = "black")+  ##fix this instance of keynum
     scale_color_viridis_c(option ="magma")+
@@ -187,8 +188,7 @@ lts_clustPlot <- function(
                                     align = "v",
                                     # labels = c("A", "B", "C"),
                                     ncol = 1, nrow = 2)
-
-   return(eval(ensym_plotType))
-}
+    return(eval(ensym_plotType))
+ }
 
 

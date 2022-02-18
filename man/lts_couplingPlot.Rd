@@ -6,8 +6,9 @@
 \usage{
 lts_couplingPlot(
   .lts_output = NULL,
-  .lts_facet_by = category1,
-  .lts_colour_by = category
+  .lts_facet_by = "cat1",
+  .lts_colour_by = "cat2",
+  .lts_chosen_clusterFeature = "posNegDiffmedian_corr_by_lag_range"
 )
 }
 \arguments{
