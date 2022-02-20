@@ -9,7 +9,7 @@
 lts_tsToWide <- function(.lts_variables = NULL) {
 
   if(is.null(.lts_variables)){
-    .lts_variables <- lts_defaultVariables
+    print("Enter variables in lts_tsToWide internal function")
   }
 
   variablesToCompare <- unlist(.lts_variables$lts_pariedComparisons, use.names = FALSE)
@@ -23,8 +23,7 @@ lts_tsToWide <- function(.lts_variables = NULL) {
   #This is already the final set of comparisons to make ()
   #cast using feature and observational unit (this includes)
   lts_cast_ts <- melt_ts %>% tidyr::pivot_wider(
-    id_cols = c(.lts_variables$lts_uniqueID_colname,
-                .lts_variables$lts_time) ,
+    id_cols = c(.lts_variables$lts_time), #timepoint uniquely identifies each observation (i.e each row)
     names_from = c(.lts_variables$lts_uniqueID_colname,
                    .lts_variables$lts_compare_by,
                    melted_var),
