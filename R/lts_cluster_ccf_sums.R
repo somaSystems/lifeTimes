@@ -18,7 +18,8 @@ lts_cluster_ccf_summs <- function(
 
   #conditional to supply variables
   if(is.null(.lts_variables)){
-    .lts_variables <- lts_defaultVariables
+    # .lts_variables <- lts_defaultVariables
+    print("Input some .lts_variables into the 'lts_cluster_ccf_summs' function.")
   }
 
     # mapping arguments to function variables
@@ -36,7 +37,7 @@ lts_cluster_ccf_summs <- function(
 
   m_wide_lts_catGroups_summ <- .lts_catGroups_sum_to_cluster %>% #make wider put treatment names
     tidyr::pivot_wider(
-      id_cols = c(.lts_variables$lts_compare_by), #two categorical variables give unique ID
+      id_cols = c(.lts_variables$lts_compare_by[2]), #use the categorical variable not chosen in names from
       names_from = .lts_variables$lts_compare_by[1], #lts_cluster_feature1 hereafter
       values_from = "catGroups_mean_corr_atModeLAG")
 
