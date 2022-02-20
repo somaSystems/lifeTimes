@@ -1,4 +1,6 @@
 #' Exporting data which is also used internally in the package
-#' @name catchmentsAndRivers
+#' @name lts_extractedCells
 #' @export
-"catchmentsAndRivers"
+"lts_extractedCells"
+
+
