@@ -1,14 +1,21 @@
 #' lts_pairs
 #' This function takes a vector of column names as strings, and creates input to the ".lts_comparisons" argument of "lts_input". It takes a list of all the columns you are interested in and generates all possible non redundant, non self pairs.
-#' @param cols a vector of column names to be compared
 #'
+#' Alternatively, by setting "defined = TRUE", this function can take a table of pre-defined variables to compare.
+#' @param cols a vector of column names to be compared
+#' @param define set to TRUE if entering a table or dataframe ofpre-defined pairs
 #' @return returns a list of elements, where each element is a list of variables that will have CCFs calculated
 #' @export
 #'
 #' @examples  lts_pairsMaker(c("pigeon","ferret","crab"))
 #'
 
-lts_pairsMaker <- function(cols = NULL){
+lts_pairsMaker <- function(cols = NULL,
+                           defined = FALSE){
+
+  if(defined == TRUE){
+    df_lts_pairs <- as.data.frame(cols)} else{
+
 
   # compareColsNames <- colnames(cols) #TODO, take colnums from dataframe and get names
   # lts_pairs  <- gtools::combinations(n = length(cols), #make unique and non self pairings of columns
@@ -33,7 +40,7 @@ lts_pairsMaker <- function(cols = NULL){
 
   lts_pairs <- expand.grid.unique(cols, cols)
 
-  df_lts_pairs <- as.data.frame(lts_pairs) #make sets of pairs a dataframe
+  df_lts_pairs <- as.data.frame(lts_pairs)} #make sets of pairs a dataframe
 
   paired <- mapply(c, df_lts_pairs[[1]], df_lts_pairs[[2]], SIMPLIFY = FALSE) #make a list of sets of pairs
 
