@@ -11,15 +11,9 @@
 #'
 #'
 
-
 #TODO, for single units of observation with multiple features measured, calculate sum stats for each feature and pivot wider to get final measures
 
-lts_summarise_ccf <-
-  function(.lts_ccfWithMetaData = NULL,
-                              .lts_variables = NULL,
-                              .lts_portion = 0.25){ #for secondary set of summary stats
-
-
+lts_summarise_ccf <-function(.lts_ccfWithMetaData = NULL, .lts_variables = NULL, .lts_portion = 0.25){ #for secondary set of summary stats
 
 if(.lts_variables$lts_plot_measured_variables == TRUE){ #include "theFeature" in lts_compare_by, for plotting
   .lts_variables$lts_compare_by <- c(.lts_variables$lts_compare_by, "theFeature")
@@ -145,21 +139,24 @@ colnames(lts_summ_lag_range_portion) <-
 lts_summ_lag_range_diffed <- lts_summ_lag_range %>%
   dplyr::filter(lag_range != "zeroLAG") %>% #only consider positive or negative lags
   dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
-  dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
-  dplyr::select(where(is.numeric))%>%
+  dplyr::mutate(dplyr::across(where(is.numeric), ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" )) %>% #hotfix march 12 2022
+  # dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
+  dplyr::select(!!rlang::sym(.lts_uniqueID_colname),where(is.numeric))%>% # added extra selecct by unique ID on March 12 2022
   dplyr::rename_with(function(x) paste0("posNegDiff",x),where(is.numeric))%>%
   dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
   dplyr::slice(-1) #remove first observation (first lag of each)
 
+
 # as above get diff, but start with the dataframe that is already from a portion of the data
 #get within a certain portion of lag range
-# calcualte diff between positive and negative lags, within each observation
+# calculate diff between positive and negative lags, within each observation
 #positive minus prior
 lts_summ_lag_range_diffed_portion <- lts_summ_lag_range_portion %>% #the portioning is built in from a previous step
   dplyr::filter(lag_range != "zeroLAG") %>% #only consider positive or negative lags
   dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
-  dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
-  dplyr::select(where(is.numeric))%>%
+  dplyr::mutate(dplyr::across(where(is.numeric), ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" )) %>% #hotfix march 12 2022
+  # dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
+  dplyr::select(!!rlang::sym(.lts_uniqueID_colname),where(is.numeric))%>% #added missing grouping variable March 12 2022
   dplyr::rename_with(function(x) paste0("posNegDiff",x),where(is.numeric)) %>%
   dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
   dplyr::slice(-1) #remove first observation (first lag of each)
@@ -187,7 +184,7 @@ lts_indexOfDoubleID <- vector("list",length(lts_proto_summ_stats_list))
 element <- 1
 for(sums in lts_proto_summ_stats_list){
   lts_result_doubleID <- ("lag_range" %in% colnames(sums))
-  print(lts_result_doubleID)
+  # print(lts_result_doubleID) #comment out print march 12 2022
   lts_indexOfDoubleID[[element]] <- lts_result_doubleID
   element <- element+1
 }
@@ -313,8 +310,11 @@ lts_catGroups_summ_lag_range_diffed <- lts_catGroups_summ_lag_range %>%
   dplyr::filter(lag_range != "zeroLAG") %>% #only consider positive or negative lags
   dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]]),
                   !!rlang::sym(.lts_compare_by[[2]])) %>%
-  dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
-  dplyr::select(where(is.numeric))%>%
+  dplyr::mutate(dplyr::across(where(is.numeric), ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" )) %>% #hotfix march 12 2022
+  # dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
+  dplyr::select(!!rlang::sym(.lts_compare_by[[1]]),
+                !!rlang::sym(.lts_compare_by[[2]]),
+                where(is.numeric))%>% #added select categorical variables on march 12 2022
   dplyr::rename_with(function(x) paste0("posNegDiff",x),where(is.numeric))%>%
   dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]]),
                   !!rlang::sym(.lts_compare_by[[2]])) %>%
@@ -329,8 +329,11 @@ lts_catGroups_summ_lag_range_diffed_portion <- lts_catGroups_summ_lag_range_port
   dplyr::filter(lag_range != "zeroLAG") %>% #only consider positive or negative lags
   dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]]),
                   !!rlang::sym(.lts_compare_by[[2]])) %>%
-  dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
-  dplyr::select(where(is.numeric))%>%
+  dplyr::mutate(dplyr::across(where(is.numeric), ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" )) %>% #hotfix march 12 2022
+    # dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
+  dplyr::select(!!rlang::sym(.lts_compare_by[[1]]),
+                !!rlang::sym(.lts_compare_by[[2]]),
+                where(is.numeric))%>% #added extra select by categoricals on March 12 2022
   dplyr::rename_with(function(x) paste0("posNegDiff",x),where(is.numeric)) %>%
   dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]]),
                   !!rlang::sym(.lts_compare_by[[2]])) %>%
@@ -352,7 +355,7 @@ lts_catGroups_indexOfDoubleID <- vector("list",length(lts_proto_catGroups_summ_s
 element <- 1
 for(sums in lts_proto_catGroups_summ_stats_list){
   lts_result_doubleID <- ("lag_range" %in% colnames(sums))
-  print(lts_result_doubleID)
+  # print(lts_result_doubleID) #comment out print march 12 2022
   lts_catGroups_indexOfDoubleID[[element]] <- lts_result_doubleID
   element <- element+1
 }
