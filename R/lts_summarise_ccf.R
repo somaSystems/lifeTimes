@@ -411,10 +411,7 @@ lts_summ_perLAG <- .lts_ccfWithMetaData %>%
                    median_corr = median(theCCF))
 
 #define mode function
-Mode <- function(x) {
-  ux <- unique(x)
-  ux[which.max(tabulate(match(x, ux)))]
-}
+#(mode lags are computed by lts_mode_lags(), below, which breaks ties from the data)
 
 
 #Single OBS, by MAXCCF, LAG AT MAX, modeMAX LAG and CORR AT MODE MAX LAG
@@ -433,7 +430,10 @@ lts_singleton_unitMax <- .lts_ccfWithMetaData %>%
 #Before 0.1.1, "mean_corr_at_allDataModeLag" held the mean of the maxima.
 lts_singleton_summ_modeMaxCorrLAG <- lts_singleton_unitMax %>%
   dplyr::group_by(theFeature)%>% #mode LAG over all units, separately for each pair
-  dplyr::summarise(allDataModeLag = Mode(LAGatMaxCCF), mean_maxCCF = mean(maxCCF), .groups = "drop")
+  dplyr::summarise(mean_maxCCF = mean(maxCCF), .groups = "drop") %>%
+  dplyr::left_join(lts_mode_lags(lts_singleton_unitMax, .lts_ccfWithMetaData, "theFeature",
+                                 c("allDataModeLag", "allDataModeLag_ties")), by = "theFeature") %>%
+  dplyr::select(theFeature, allDataModeLag, allDataModeLag_ties, mean_maxCCF)
 
 lts_singleton_corrAtMode <- .lts_ccfWithMetaData %>%
   dplyr::inner_join(lts_singleton_summ_modeMaxCorrLAG[c("theFeature", "allDataModeLag")], by = "theFeature") %>%
@@ -499,9 +499,14 @@ lts_catGroups_unitMax <- .lts_ccfWithMetaData %>%
 lts_catGroups_summ_modeMaxCorrLAG <- lts_catGroups_unitMax %>%
   dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]]), #group by categorical variables
                   !!rlang::sym(.lts_compare_by[[2]])) %>%
-  dplyr::summarise(catGroups_ModeLAGatMax = Mode(LAGatMaxCCF), #get mode LAG with Max
-                   catGroups_mean_maxCCF = mean(maxCCF), #mean of each unit's own maximum
-                   .groups = "drop")
+  dplyr::summarise(catGroups_mean_maxCCF = mean(maxCCF), #mean of each unit's own maximum
+                   .groups = "drop") %>%
+  dplyr::left_join(lts_mode_lags(lts_catGroups_unitMax, .lts_ccfWithMetaData,
+                                 c(.lts_compare_by[[1]], .lts_compare_by[[2]]),
+                                 c("catGroups_ModeLAGatMax", "catGroups_ModeLAG_ties")), #get mode LAG with Max
+                   by = c(.lts_compare_by[[1]], .lts_compare_by[[2]])) %>%
+  dplyr::select(dplyr::all_of(c(.lts_compare_by[[1]], .lts_compare_by[[2]])),
+                catGroups_ModeLAGatMax, catGroups_ModeLAG_ties, catGroups_mean_maxCCF)
 
 lts_catGroups_corrAtMode <- .lts_ccfWithMetaData %>%
   dplyr::inner_join(lts_catGroups_summ_modeMaxCorrLAG[c(.lts_compare_by[[1]], .lts_compare_by[[2]], "catGroups_ModeLAGatMax")],
@@ -582,4 +587,42 @@ lts_sum_ccf <- list(
 
 
 return(lts_sum_ccf)
+}
+
+#' Most frequent per-unit peak lag in each group, with ties broken from the data
+#'
+#' Internal. For each group, the modal lag is the most frequent value of
+#' LAGatMaxCCF across its units. If several lags are equally frequent, the one
+#' with the highest mean CCF across the group's units is chosen; remaining ties
+#' go to the smallest |lag|, then the smallest lag. The result does not depend
+#' on unit IDs or row order (before 0.1.1 the first unit's lag won ties).
+#'
+#' @param .unitMax one row per unit x pair with LAGatMaxCCF and the group columns
+#' @param .ccf long CCF table with theLAG, theCCF and the group columns
+#' @param .groups grouping column names
+#' @param .names names for the mode-lag column and the "number of tied lags" column
+#' @return data frame: group columns, mode lag, number of lags tied at the mode
+#' @noRd
+lts_mode_lags <- function(.unitMax, .ccf, .groups, .names) {
+  key <- function(df) do.call(paste, c(lapply(df[.groups], as.character), sep = "\r"))
+  ku <- key(.unitMax)
+  kc <- key(.ccf)
+  groups <- unique(ku)
+  picked <- vapply(groups, function(g) {
+    lags <- .unitMax$LAGatMaxCCF[ku == g]
+    counts <- table(lags)
+    top <- as.numeric(names(counts)[counts == max(counts)])
+    if (length(top) > 1) {
+      cg <- .ccf[kc == g, c("theLAG", "theCCF")]
+      m <- vapply(top, function(L) mean(cg$theCCF[cg$theLAG == L], na.rm = TRUE), numeric(1))
+      top <- top[!is.na(m) & m == max(m, na.rm = TRUE)]
+      top <- top[order(abs(top), top)]
+    }
+    c(top[1], sum(counts == max(counts)))
+  }, numeric(2))
+  out <- as.data.frame(.unitMax[match(groups, ku), .groups, drop = FALSE])
+  rownames(out) <- NULL
+  out[[.names[1]]] <- unname(picked[1, ])
+  out[[.names[2]]] <- as.integer(picked[2, ])
+  out
 }
