@@ -41,15 +41,15 @@ names(.lts_measures) <- .lts_measures #fix names to be the same as the variables
     # dplyr::select(key_num, season, catchmentRegion) %>%
     dplyr::select(!!!rlang::syms(c(.lts_compare_by, .lts_unique_ID_colnames, .lts_measures))) %>%
     dplyr::group_by(!!!rlang::syms(c(.lts_unique_ID_colnames,.lts_compare_by)))%>% #keep categoricals, although not of interest for summary, the metadata is important
-    dplyr::summarise_at(c(.lts_measures), c(mean = mean,
-                                            median = median,
-                                            sd = sd,
-                                            var = var,
-                                            IQR = IQR,
+    dplyr::summarise_at(c(.lts_measures), c(mean = lts_na_safe(mean),
+                                            median = lts_na_safe(stats::median),
+                                            sd = lts_na_safe(stats::sd),
+                                            var = lts_na_safe(stats::var),
+                                            IQR = lts_na_safe(stats::IQR),
                                             # quantile = quantile,
-                                            min = min,
-                                            max = max,
-                                            sum = sum), na.rm = TRUE) #missing values are allowed in the input
+                                            min = lts_na_safe(min),
+                                            max = lts_na_safe(max),
+                                            sum = lts_na_safe(sum))) #missing values are ignored; NA if a unit has none
 
   #summarise ccf from original data
   singleSums <- .lts_output$lts_ccf_summaries$lts_singleton_summ_metadata
@@ -106,3 +106,7 @@ names(.lts_measures) <- .lts_measures #fix names to be the same as the variables
   # )
 
 }
+
+#' Summary function that ignores NA, and returns NA (not NaN, Inf or 0) when nothing is left
+#' @noRd
+lts_na_safe <- function(.f) function(v) if (all(is.na(v))) NA_real_ else .f(v, na.rm = TRUE)

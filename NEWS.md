@@ -11,21 +11,28 @@ so every change that can alter a number is listed first.
   the input. When units started at different times, or input rows were not
   sorted, series were silently reordered. In the README `sampleCells` example,
   41% of cell x pair CCFs had a different lag at maximum.
-  * Each unit gets its own time grid. Its step is the median gap between its
-    time points.
-  * Gaps that are whole numbers of steps are filled with NA, so one lag is one
-    time step. The tolerance scales with the size of the time values.
-  * Gaps within 10% of a whole number of steps (acquisition jitter) are treated
-    the same way, with a message.
-  * Otherwise a warning says that lags count observations.
-  * Units are never aligned on each other's time points, so stage positions
-    acquired seconds apart do not interfere.
-  * A warning is given if units are sampled at different steps.
+  * One time step is used for the whole dataset: the new `.timeStep`
+    argument, or, if it is NULL, the median of the single-step gaps within
+    units.
+  * Each unit keeps its own start time, so stage positions acquired seconds
+    apart do not interfere.
+  * Each gap is assigned round(gap / step) steps and missing time points are
+    filled with NA, so one lag is one time step.
+  * Gaps further than 0.25 from a whole number of steps make the unit
+    "irregular": lags then count observations, with a warning.
+  * Frames placed by rounding across a gap of two or more steps give a
+    warning.
+  * Units typically observed only every 2+ steps give a warning.
+  * The new exported `lts_time_grid()` shows how every unit was placed: steps,
+    status, inserted points and largest deviation.
 
 * **Default `lag.max` is shared.** With `.lagMax = NULL`, all units use one
-  `lag.max`: the `stats::ccf()` default for the longest unit. This is the same
-  value as 0.1.0 for the bundled datasets. Shorter units are padded with NA so
-  every unit has the same set of lags.
+  `lag.max`: the `stats::ccf()` default for the *median* number of observations
+  per unit. This is the same value as 0.1.0 for the bundled datasets (±16 and
+  ±13). Adding one unusual unit no longer moves every unit's lag range. For
+  features compared across datasets, set `.lagMax` explicitly. Units are padded
+  with NA so every unit has the same set of lags. Units with fewer than 3
+  paired observations give no CCF.
 
 * **No pooling across variable pairs.** Unit-level summaries
   (`lts_singleton_summ_metadata`, lag-range and `posNegDiff*` summaries,
@@ -45,6 +52,9 @@ so every change that can alter a number is listed first.
   first unit in ID order won, so relabelling IDs could change the mode, the
   mean CCF at the mode and the clustering. `catGroups_ModeLAG_ties` and
   `allDataModeLag_ties` give the number of lags tied at the mode.
+  This rule favours the higher mean, so the mean CCF at the mode is biased
+  upward in tied groups. With few units per group the mode is a weak
+  statistic; check the tie counts.
 
 * **Per-lag summaries are per pair.** `lts_summ_perLAG` was grouped by lag only,
   so in measured mode it pooled pairs.
@@ -62,6 +72,16 @@ so every change that can alter a number is listed first.
 
 * **Portions count units.** `n_cat1`, `n_cat2_per_cat1` and `cat2_portion` in
   `lts_catGroups_portions` count distinct units, not CCF rows.
+
+## Known limitation (unchanged from 0.1.0)
+
+* CCFs are `stats::ccf(na.action = na.pass)`, which divides each lag's sum by
+  (pairs + lag) but normalises by each series' variance over all its points.
+  This is not a Pearson correlation on complete pairs. With heavy missingness
+  it is attenuated and its peak can move. For example, a unit with 40% of
+  frames lost gives about 0.75 rather than 1 for identical shifted series.
+  Changing the estimator is a scientific decision and is left for a later
+  version.
 
 ## New outputs
 
@@ -116,6 +136,5 @@ so every change that can alter a number is listed first.
 * `lts_input()` defaults match `lts_in()`.
 * Progress output uses `message()`.
 * `R CMD check` is clean apart from the installed-size note (README images).
-* Tests: 61 tests (133 expectations) in place of the single placeholder,
-  covering each fix above. 50 of them fail on 0.1.0. The other 11 guard
-  behaviour that was already correct.
+* Tests: 71 tests in place of the single placeholder, covering each fix above.
+  Most fail on 0.1.0. The rest guard behaviour that was already correct.

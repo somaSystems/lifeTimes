@@ -15,8 +15,12 @@
 #'   (e.g. cell or track). IDs must be unique across the whole dataset, not just
 #'   within a category: if track IDs restart per condition, paste the condition
 #'   into the ID.
-#' @param .lagMax maximum lag in CCFs, in time steps. If NULL, the default of
-#'   `stats::ccf()` is used.
+#' @param .lagMax maximum lag in CCFs, in time steps. If NULL, the
+#'   `stats::ccf()` default for the median number of observations per unit is
+#'   used for all units.
+#' @param .timeStep sampling interval, in the units of `as.numeric(time)` (days
+#'   for Date, seconds for POSIXct). If NULL it is inferred from the data; see
+#'   `lts_time_grid()`. CCF lags are counted in these steps.
 #' @param .clusterByPortions defaults to cluster by mean correlation at mode maximum correlated lag, otherwise clusters by "portion" that each grouping/facet of data represents as a total of category 1.
 #' @param .metaData name of columns with metaData
 #'
@@ -35,7 +39,8 @@ lts_input <-  function(.tsData = NULL,
                        .uniqueID_colname = "key_num",
                        .lagMax = NULL, #hotfix july 27 2022
                        .clusterByPortions = FALSE, #hotfix August 2 2022
-                       .metaData = NULL) {
+                       .metaData = NULL,
+                       .timeStep = NULL) {
 
 # lts_input <-  function(.tsData = NULL,
 #                        .time = c("dayOfseason"),
@@ -57,7 +62,8 @@ lts_input <-  function(.tsData = NULL,
                           lts_plot_measured_variables = .plot_measured_variables,
                           lts_pariedComparisons = .pairedComparisons,
                           lts_uniqueID_colname = .uniqueID_colname,
-                          lts_metaData = .metaData))
+                          lts_metaData = .metaData,
+                          lts_timeStep = .timeStep))
 
   .tsData[.compare_categorical ] <- lapply(   .tsData[.compare_categorical ] , as.factor) #make compare_by variables, as factors
   .tsData[.uniqueID_colname ] <- lapply(   .tsData[.uniqueID_colname ] , as.character) #make uniqueID_colname as character #hotxfix feb 20 2022, because uniqueID as numeric cause problems in summaries function
@@ -71,7 +77,8 @@ lts_input <-  function(.tsData = NULL,
                         lts_uniqueID_colname = .uniqueID_colname,
                         lts_lagMax = .lagMax, # hotfix july 27 2-22
                         lts_clusterByPortions = .clusterByPortions, #hotfix August 2 2022
-                        lts_metaData = .metaData)
+                        lts_metaData = .metaData,
+                        lts_timeStep = .timeStep)
 
   lts_variables$lts_pariedComparisons <- lts_normalise_pairs(.pairedComparisons) #canonical (y, x) order
 
