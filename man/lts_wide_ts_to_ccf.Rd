@@ -7,8 +7,8 @@
 lts_wide_ts_to_ccf(.lts_cast_ts = NULL, .lts_variables = NULL)
 }
 \arguments{
-\item{.lts_cast_ts}{unused; kept so existing calls of the form
-`lts_tsToWide(v) %>% lts_wide_ts_to_ccf(.lts_variables = v)` still work}
+\item{.lts_cast_ts}{unused; kept so that existing calls passing the output
+of `lts_tsToWide()` as the first argument still work}
 
 \item{.lts_variables}{output from lts_input()}
 }
@@ -18,22 +18,18 @@ returns output of cross correlation functions
 \description{
 Calculates one CCF per unit and variable pair. Each unit's series are taken
 from the long input data, sorted by that unit's own time values and placed
-on that unit's own time grid (see Details), then passed to `stats::ccf(y, x)`.
-At lag k this estimates cor(y[t + k], x[t]); a peak at a positive lag means
-x leads y.
+on a regular grid of time steps (see `lts_time_grid()`), then passed to
+`stats::ccf(y, x)`. At lag k this estimates cor(y[t + k], x[t]); a peak at a
+positive lag means x leads y. Units are never aligned on each other's time
+points.
 }
 \details{
-Details: for each unit the time step is the median gap between its time
-points. If every gap is (within floating-point tolerance) a whole number of
-steps, missing time points are inserted as NA, so one lag is one time step.
-If every gap is within 10% of a whole number of steps (e.g. acquisition
-jitter), the unit is treated as regular in the same way, with a message.
-Otherwise a warning is given and lags count the unit's observations in time
-order. Units are never aligned on each other's time points, so stage
-positions acquired a few seconds apart do not interfere.
-
-When `lts_lagMax` is NULL, one lag.max is used for all units: the default of
-`stats::ccf()` for the longest unit. Shorter units are padded with NA so that
-every unit has the same lags; lags with no overlapping observations give NA
-CCF values, which `lts_metaData_ccf_join()` removes with a message.
+When `lts_lagMax` is NULL, one lag.max is used for all units: the
+`stats::ccf()` default for the median number of observations per unit. For
+features that will be compared across datasets (e.g. in a classifier), set
+`.lagMax` explicitly so that it does not depend on which units are included.
+Units shorter than lag.max are padded with NA so that every unit has the same
+lags; lags with no overlapping observations give NA CCF values, which
+`lts_metaData_ccf_join()` removes with a message. Units with fewer than three
+paired observations give NA throughout.
 }

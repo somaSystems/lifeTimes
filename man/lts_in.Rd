@@ -13,7 +13,8 @@ lts_in(
   .in_uniqueID_colname = "key_num",
   .in_lagMax = NULL,
   .in_clusterByPortions = FALSE,
-  .in_metaData = NULL
+  .in_metaData = NULL,
+  .in_timeStep = NULL
 )
 }
 \arguments{
@@ -34,11 +35,16 @@ leads y. See `lts_pairsMaker()`.}
 unit, unique across the whole dataset}
 
 \item{.in_lagMax}{maximum lag in CCFs, in time steps. If NULL, the
-`stats::ccf()` default for the longest unit is used for all units.}
+`stats::ccf()` default for the median number of observations per unit is
+used for all units. Set it explicitly for features that will be compared
+across datasets.}
 
 \item{.in_clusterByPortions}{defaults to cluster by mean correlation at mode maximum correlated lag, otherwise clusters by "portion" that each grouping/facet of data represents as a total of category 1.}
 
 \item{.in_metaData}{name of columns with metaData}
+
+\item{.in_timeStep}{sampling interval in the units of `as.numeric(time)`; if
+NULL it is inferred from the data. See `lts_time_grid()`.}
 }
 \value{
 calculated cross correlations, summary statistics and clustering that can be used for classification or plotting

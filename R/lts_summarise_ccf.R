@@ -604,7 +604,10 @@ return(lts_sum_ccf)
 #' @return data frame: group columns, mode lag, number of lags tied at the mode
 #' @noRd
 lts_mode_lags <- function(.unitMax, .ccf, .groups, .names) {
-  key <- function(df) do.call(paste, c(lapply(df[.groups], as.character), sep = "\r"))
+  key <- function(df) do.call(paste, c(lapply(df[.groups], function(v) {
+    v <- as.character(v)
+    ifelse(is.na(v), "\u0001NA", paste0("=", v)) #NA and the string "NA" stay distinct
+  }), sep = "\r"))
   ku <- key(.unitMax)
   kc <- key(.ccf)
   groups <- unique(ku)
