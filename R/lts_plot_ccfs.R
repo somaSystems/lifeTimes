@@ -10,10 +10,13 @@
 #' @param .lts_output output from the lifeTimes main workflow
 #'
 #'
-#' @param plotType choice from c("compoundPlot","draw_treatmentDendrogram",
-#' "plt_dendr","heatmapLagZero","rawTraces","clusteredLines")
+#' @param plotType one of "compoundPlot" (dendrogram above the faceted CCFs;
+#'   drawn, and returned invisibly as a gtable), "heatmapLagZero" (the faceted
+#'   CCFs, as a ggplot), "plt_dendr" or "draw_treatmentDendrogram" (the
+#'   dendrogram alone, as a ggplot). Facet fill is the mean CCF at each group's
+#'   most frequent peak lag.
 #'
-#' @return a plot of features and treatments clustered by CCF at lag zero
+#' @return the requested plot (see `plotType`)
 #'
 #' @export
 #'
@@ -21,7 +24,7 @@
 # lts_clusterOutput
 lts_plot_ccfs <- function(
   .lts_output = lts_cluster,
-  plotType = c("compoundPlot","draw_treatmentDendrogram","plt_dendr","heatmapLagZero","rawTraces","clusteredLines")){
+  plotType = c("compoundPlot","draw_treatmentDendrogram","plt_dendr","heatmapLagZero")){
 
 
   # lts_plot_ccfs <- function(
@@ -61,9 +64,14 @@ lts_plot_ccfs <- function(
     # .Value_name_in_summ_for_matrix <- "cat2_portion" #hotfix August 2 2022
 
   plotType <- match.arg(plotType)
-  ensym_plotType <- rlang::sym(plotType)
 
-  treatmentDendrogram <- as.dendrogram(hclust(dist(t(clust_matrix)))) #make dendrogram
+  #a dendrogram needs at least two levels of the first categorical variable
+  has_dendrogram <- ncol(clust_matrix) >= 2
+  if (!has_dendrogram && plotType %in% c("draw_treatmentDendrogram", "plt_dendr")) {
+    stop("A dendrogram needs at least two levels of `", .lts_output$lts_variables$lts_compare_by[[1]], "`.", call. = FALSE)
+  }
+  if (has_dendrogram) {
+  treatmentDendrogram <- stats::as.dendrogram(stats::hclust(stats::dist(t(clust_matrix)))) #make dendrogram
   draw_treatmentDendrogram <- ggdendro::ggdendrogram(treatmentDendrogram)
   draw_treatmentDendrogram
   dend_data <- ggdendro::dendro_data(treatmentDendrogram)
@@ -91,6 +99,7 @@ lts_plot_ccfs <- function(
     ggplot2::labs(x = "Distance", y = "", colour = "", size = "") +
     ggplot2::theme_bw() +
     ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
+  } #end if (has_dendrogram)
 
 
   #make dataframe for annotation rectangles in each facet
@@ -188,7 +197,7 @@ lts_plot_ccfs <- function(
     ggplot2::scale_color_viridis_c("mean Corr at most\n  frequent max lag", option ="magma")+
     ggplot2::scale_fill_viridis_c("mean Corr at most\n  frequent max lag", option ="magma")+
     ggplot2::facet_grid( vars(!!sym(category2_name)), vars(!!sym(category1_name)) )+
-    ggplot2::stat_summary(data = subset_sum_join_outputCCFdata,ggplot2::aes(x = theLAG, y = theCCF,group=1), fun=mean, colour="darkorange", geom="line",group=1, size = 1)+
+    ggplot2::stat_summary(data = subset_sum_join_outputCCFdata,ggplot2::aes(x = theLAG, y = theCCF,group=1), fun=mean, colour="darkorange", geom="line",group=1, linewidth = 1)+
     ggplot2::theme_classic() +
     ggplot2::theme(legend.position="bottom")+
     # + ylab() +
@@ -206,6 +215,17 @@ lts_plot_ccfs <- function(
   #                                   ncol = 1, nrow = 2)
 
 
+
+  if (plotType == "heatmapLagZero") return(heatmapLagZero)
+  if (plotType == "plt_dendr") return(plt_dendr)
+  if (plotType == "draw_treatmentDendrogram") return(draw_treatmentDendrogram)
+
+  # compoundPlot
+  if (!has_dendrogram) {
+    message("Only one level of `", .lts_output$lts_variables$lts_compare_by[[1]],
+            "`, so no dendrogram: returning the faceted CCF plot.")
+    return(heatmapLagZero)
+  }
 
   ##egg and grid approach to compound plot for greater control of panel alignment
 
@@ -227,12 +247,9 @@ lts_plot_ccfs <- function(
                       width = unit(2, "null"),
                       height = unit(3, "null"))
 
-  compoundPlot <- grid::grid.newpage()+grid::grid.draw(fg12)
+  grid::grid.newpage()
+  grid::grid.draw(fg12)
 
-  # compoundPlot
-
-  # return((ensym_plotType))
-
-  # return(eval(ensym_plotType))
+  invisible(fg12) #previously returned integer(0); the gtable can be redrawn or saved
 }
 
