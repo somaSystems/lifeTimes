@@ -15,7 +15,7 @@ Imports:
     dplyr,
     egg,
     ggdendro,
-    ggplot2,
+    ggplot2 (>= 3.4.0),
     ggpubr,
     grid,
     gridExtra,

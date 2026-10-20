@@ -7,18 +7,20 @@ Returns plot of ccfs and dendrogram (compound plot), facets are clustered by the
 \usage{
 lts_plot_ccfs(
   .lts_output = lts_cluster,
-  plotType = c("compoundPlot", "draw_treatmentDendrogram", "plt_dendr", "heatmapLagZero",
-    "rawTraces", "clusteredLines")
+  plotType = c("compoundPlot", "draw_treatmentDendrogram", "plt_dendr", "heatmapLagZero")
 )
 }
 \arguments{
 \item{.lts_output}{output from the lifeTimes main workflow}
 
-\item{plotType}{choice from c("compoundPlot","draw_treatmentDendrogram",
-"plt_dendr","heatmapLagZero","rawTraces","clusteredLines")}
+\item{plotType}{one of "compoundPlot" (dendrogram above the faceted CCFs;
+drawn, and returned invisibly as a gtable), "heatmapLagZero" (the faceted
+CCFs, as a ggplot), "plt_dendr" or "draw_treatmentDendrogram" (the
+dendrogram alone, as a ggplot). Facet fill is the mean CCF at each group's
+most frequent peak lag.}
 }
 \value{
-a plot of features and treatments clustered by CCF at lag zero
+the requested plot (see `plotType`)
 }
 \description{
 lts_clusterPlot

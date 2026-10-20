@@ -17,10 +17,15 @@ cross correlation calculations and user input variables}
 
 \item{.lts_chosen_clusterFeature}{a feature from CCF summary statistics (lts_ccf_summaries) that will be used for heatmap clustering}
 
-\item{.removeInstanceOfCategoricalByName}{name a feature that should be removed from
-clustering (eg. because of perfect correlation, high noise, or artefact)}
+\item{.removeInstanceOfCategoricalByName}{regular expression; levels of
+`.categoryToRemoveInstanceFrom` that match it are removed before clustering
+(eg. because of perfect correlation, high noise, or artefact)}
 
-\item{.categoryToRemoveInstanceFrom}{factor type, to remove factor level from}
+\item{.categoryToRemoveInstanceFrom}{name of the categorical variable (or
+"theFeature") to remove levels from}
+}
+\value{
+a ComplexHeatmap Heatmap object
 }
 \description{
 Function to cluster contitions (eg. treatments) and variables (eg. feature measurements) by difference

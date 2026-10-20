@@ -7,13 +7,16 @@
 #'@importFrom circlize colorRamp2
 #'@importFrom dplyr ungroup %>%
 #'@importFrom magrittr %>%
-#'@param .removeInstanceOfCategoricalByName name a feature that should be removed from
-#'clustering (eg. because of perfect correlation, high noise, or artefact)
+#'@param .removeInstanceOfCategoricalByName regular expression; levels of
+#'`.categoryToRemoveInstanceFrom` that match it are removed before clustering
+#'(eg. because of perfect correlation, high noise, or artefact)
 #'@param .lts_output results of lts_input() function, includes
 #'cross correlation calculations and user input variables
-#'@param .categoryToRemoveInstanceFrom factor type, to remove factor level from
+#'@param .categoryToRemoveInstanceFrom name of the categorical variable (or
+#'"theFeature") to remove levels from
 #'@param .lts_chosen_clusterFeature a feature from CCF summary statistics (lts_ccf_summaries) that will be used for heatmap clustering
 #'
+#'@return a ComplexHeatmap Heatmap object
 #'@export
 #'
 
@@ -47,17 +50,23 @@ lts_plot_ClustSum <- function(
 
   sub_lts_final_clusters <-lts_final_clusters
 
-  if(!is.null(.removeInstanceOfCategoricalByName)) { #if statement to remove categorical variables by name
-    sub_lts_final_clusters <-  sub_lts_final_clusters %>%
-      dplyr::filter(!grepl(.removeInstanceOfCategoricalByName, .categoryToRemoveInstanceFrom))
-  }else {
+  if(!is.null(.removeInstanceOfCategoricalByName)) { #remove levels of a categorical variable whose name matches, then plot as usual
+    if (is.null(.categoryToRemoveInstanceFrom) || !.categoryToRemoveInstanceFrom %in% names(sub_lts_final_clusters)) {
+      stop("`.categoryToRemoveInstanceFrom` must name one of: ",
+           paste(.lts_output$lts_variables$lts_compare_by, collapse = ", "), ".", call. = FALSE)
+    }
+    keep <- !grepl(.removeInstanceOfCategoricalByName,
+                   as.character(sub_lts_final_clusters[[.categoryToRemoveInstanceFrom]]))
+    sub_lts_final_clusters <- sub_lts_final_clusters[keep, , drop = FALSE]
+  }
+  {
 
     toRemove <-  sub_lts_final_clusters %>%
       dplyr::filter(is.na(!!rlang::sym(.lts_chosen_clusterFeature))) # NB: to remove NA could remove this step
 
 
     if(nrow(toRemove)>0){
-      print(paste("There are...",nrow(toRemove),"observations with NA. Removing...",toRemove$lts_uniqueID_colname)) #fix here to make uniqueID_colname instead of "key_num"
+      message("Removing ", nrow(toRemove), " group row(s) where `", .lts_chosen_clusterFeature, "` is NA.")
     }
 
     rmna_subset_meanLagRange_join_outputCCFdata <-  sub_lts_final_clusters %>%
@@ -80,14 +89,11 @@ lts_plot_ClustSum <- function(
     if(length(hasNA_So_removedFromMatrix)>0){  #conditional added March 11 2022
     print(paste("Warning:...",hasNA_So_removedFromMatrix,"...had NA, so removed from matrix"))}
 
-    narm_mw_prePost <- na.omit(mw_prePost)
+    narm_mw_prePost <- stats::na.omit(mw_prePost)
 
     col_fun = circlize::colorRamp2(c(min(narm_mw_prePost), 0,max(narm_mw_prePost)), c("steelblue4", "white", "gold"))
-    col_fun(seq(-10, 10))
 
-    ComplexHeatmap::Heatmap(narm_mw_prePost, col = col_fun)
-
-    return((Heatmap(narm_mw_prePost, col = col_fun)))
+    return(ComplexHeatmap::Heatmap(narm_mw_prePost, col = col_fun))
   }
 }
 
