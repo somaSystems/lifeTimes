@@ -23,7 +23,7 @@
 
 # lts_clusterOutput
 lts_plot_ccfs <- function(
-  .lts_output = lts_cluster,
+  .lts_output = NULL,
   plotType = c("compoundPlot","draw_treatmentDendrogram","plt_dendr","heatmapLagZero")){
 
 
@@ -38,7 +38,7 @@ lts_plot_ccfs <- function(
   #   plotType = c("compoundPlot","draw_treatmentDendrogram","plt_dendr","heatmapLagZero","rawTraces","clusteredLines"))
 
   if(is.null(.lts_output)){
-    print("enter results from lts_calc()")
+    stop("Enter the output of lts_in().", call. = FALSE)
     # .lts_variables <- lts_defaultVariables
     # .lts_clusterOutput_LAGranges <- lts_OUT_lts_clusterOutput_LAGranges
   }

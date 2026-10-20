@@ -7,8 +7,8 @@
 #'
 
 lts_metaData_ccf_join <- function(
-  .lts_dfccf = ccf_df,
-  .lts_variables = lts ){
+  .lts_dfccf = NULL,
+  .lts_variables = NULL ){
 
 
   if(is.null(.lts_variables)){

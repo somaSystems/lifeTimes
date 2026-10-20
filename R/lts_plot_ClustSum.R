@@ -26,7 +26,7 @@
 # lts3$lts_CCFcalcs$
 
 lts_plot_ClustSum <- function(
-  .lts_output = lts_cluster,
+  .lts_output = NULL,
 .lts_chosen_clusterFeature = "posNegDiffmedian_corr_by_lag_range",
                                    .removeInstanceOfCategoricalByName = NULL,
                                    .categoryToRemoveInstanceFrom = NULL){
@@ -35,7 +35,7 @@ lts_plot_ClustSum <- function(
 
 
   if(is.null(.lts_output)){
-    return(print("please enter some lifeTimes output"))
+    stop("Enter the output of lts_in().", call. = FALSE)
   }
   subset_sum_join_outputCCFdata <-  .lts_output$lts_CCFcalcs #get ccf calcs (eg ccf and lag), but also get summaries, eg. lead lag diff
   subset_sum_join_outputCCFdata <- .lts_output$lts_ccf_summaries                   #new version
@@ -87,7 +87,7 @@ lts_plot_ClustSum <- function(
 
     hasNA_So_removedFromMatrix <- names(which(rowSums(is.na(mw_prePost)) > 0))
     if(length(hasNA_So_removedFromMatrix)>0){  #conditional added March 11 2022
-    print(paste("Warning:...",hasNA_So_removedFromMatrix,"...had NA, so removed from matrix"))}
+    message("Removed from the heatmap because of NA: ", paste(hasNA_So_removedFromMatrix, collapse = ", "))}
 
     narm_mw_prePost <- stats::na.omit(mw_prePost)
 

@@ -36,7 +36,7 @@ dev_lts_inputNoCalls <- function(.tsData = NULL,
 
 
   lts_variables$lts_data[,lts_variables$lts_compare_by ] <- lapply(   lts_variables$lts_data[,lts_variables$lts_compare_by ] , factor) #make compare_by variables, as factors
-  dev_lts_inputVars  <<- lts_variables
+  dev_lts_inputVars <- lts_variables #was assigned into the global environment with <<-
 return(dev_lts_inputVars)
 }
 

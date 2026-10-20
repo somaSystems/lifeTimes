@@ -6,7 +6,7 @@
 Returns plot of ccfs and dendrogram (compound plot), facets are clustered by the mean correlation at the lag with the most frequent (mode) maximum correlation. Future updates will allow decomposition of plots into component parts.}
 \usage{
 lts_plot_ccfs(
-  .lts_output = lts_cluster,
+  .lts_output = NULL,
   plotType = c("compoundPlot", "draw_treatmentDendrogram", "plt_dendr", "heatmapLagZero")
 )
 }
