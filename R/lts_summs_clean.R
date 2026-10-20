@@ -49,7 +49,7 @@ names(.lts_measures) <- .lts_measures #fix names to be the same as the variables
                                             # quantile = quantile,
                                             min = min,
                                             max = max,
-                                            sum = sum))
+                                            sum = sum), na.rm = TRUE) #missing values are allowed in the input
 
   #summarise ccf from original data
   singleSums <- .lts_output$lts_ccf_summaries$lts_singleton_summ_metadata

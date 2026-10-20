@@ -3,7 +3,8 @@
 #'
 #' Alternatively, by setting "defined = TRUE", this function can take a table of pre-defined variables to compare.
 #' @param cols a vector of column names to be compared
-#' @param defined set to TRUE if entering a table or dataframe ofpre-defined pairs
+#' @param defined set to TRUE if entering a table or dataframe of pre-defined pairs:
+#'   the first column is y and the second x, unless the columns are named `y` and `x`
 #' @return returns a list of elements, where each element is a list of variables that will have CCFs calculated.
 #'   Each pair is named `list(y = <first column>, x = <second column>)`. A CCF
 #'   peak at a positive lag means `x` leads `y` (see `lts_input()`).
@@ -16,7 +17,9 @@ lts_pairsMaker <- function(cols = NULL,
                            defined = FALSE){
 
   if(defined == TRUE){
-    df_lts_pairs <- as.data.frame(cols)} else{
+    df_lts_pairs <- as.data.frame(cols, stringsAsFactors = FALSE)
+    if (setequal(names(df_lts_pairs), c("x", "y"))) df_lts_pairs <- df_lts_pairs[c("y", "x")] #columns named y and x are matched by name
+    } else{
 
 
   # compareColsNames <- colnames(cols) #TODO, take colnums from dataframe and get names
@@ -44,7 +47,7 @@ lts_pairsMaker <- function(cols = NULL,
 
   df_lts_pairs <- as.data.frame(lts_pairs)} #make sets of pairs a dataframe
 
-  paired <- mapply(c, df_lts_pairs[[1]], df_lts_pairs[[2]], SIMPLIFY = FALSE) #make a list of sets of pairs
+  paired <- mapply(c, as.character(df_lts_pairs[[1]]), as.character(df_lts_pairs[[2]]), SIMPLIFY = FALSE) #make a list of sets of pairs (factors become names)
 
   lts_listOflists <- lapply(paired, function(x) stats::setNames(as.list(x), c("y", "x"))) #create lists of pairs, first = y, second = x
 
