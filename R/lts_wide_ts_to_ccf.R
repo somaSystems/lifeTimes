@@ -43,6 +43,9 @@ lts_wide_ts_to_ccf <- function(.lts_cast_ts = NULL, .lts_variables = NULL) {
     key_name <- .unqNameKey[keyIndex] #get the actual name descriptive name of the key instead of index number
     .key_num <- .unqNumKey[keyIndex] #get the numerical non descriptive key index
     # print(paste("The key_num is:", .key_num)) # hotfix comment out August 2 2022
+    unitRow <- Lts_CCFunqVars[match(.key_num, Lts_CCFunqVars[[.lts_variables$lts_uniqueID_colname]]),
+                              c(.lts_variables$lts_uniqueID_colname, .lts_variables$lts_compare_by)]
+    unitPrefix <- paste(as.character(unlist(unitRow, use.names = FALSE)), collapse = "/") #"<id>/<cat1>[/<cat2>]"
 
     for(pairIndex in seq_along(.pairedComparisons)){ #key contains place and season (compare by), so now just do all paired comparisons
       innerElement <- element
@@ -51,19 +54,11 @@ lts_wide_ts_to_ccf <- function(.lts_cast_ts = NULL, .lts_variables = NULL) {
       # print(paste("The pair is:", "y=", pair$y," ..x=", pair$x ))
       # print(paste("The pair is:", "y=", pair[[1]]," ..x=", pair[[2]] )) # hotfix comment out August 2 2022
       # print(paste("Started adding...", key_name, paste(.pairedComparisons[[pairIndex]], collapse ="_vs_"), sep = "...")) #print stage of loop # hotfix comment out August 2 2022
-      #this looks up by cell number and comparison
-      chosenObs_y <- .lts_cast_ts[,grepl(c(paste0("^",.key_num,"/")), names(.lts_cast_ts)) & # gets column with key_num #hotfix feb 20 2022 add "^" to match keynum from start of string
-                                    # grepl(c(pair$y), names(.lts_cast_ts))]  # also gets column with pair y
-                                    # grepl(c(pastepair[[1]]), names(.lts_cast_ts))]  # also gets column with pair y
-
-                                    grepl(c(paste0("/",pair[[1]])), names(.lts_cast_ts))]  # also gets column with pair y
-
-      # print(paste("chosenObs_y:", .key_num, pair$y))
-      # print(paste("chosenObs_y:", .key_num, pair[[1]])) # hotfix comment out August 2 2022
-      chosenObs_x <- .lts_cast_ts[,grepl(c(paste0("^",.key_num,"/")), names(.lts_cast_ts)) & # gets column with key_num #hotfix feb 20 2022 add "^" to match keynum from start of string
-                                    # grepl(c(pair$x), names(.lts_cast_ts))] #sequence of 91 measures
-                                    # grepl(c(pair[[2]]), names(.lts_cast_ts))] #sequence of 91 measures
-                                    grepl(c(paste0("/",pair[[2]])), names(.lts_cast_ts))]  # also gets column with pair y
+      #look up the unit's two series by exact column name, as built by pivot_wider() in lts_tsToWide():
+      #"<id>/<category 1>[/<category 2>]/<variable>". Regex matching here used to
+      #pick up several columns when names were prefixes of each other.
+      chosenObs_y <- .lts_cast_ts[[lts_wide_colname(.key_num, unitPrefix, pair[[1]], .lts_cast_ts)]] # pair y
+      chosenObs_x <- .lts_cast_ts[[lts_wide_colname(.key_num, unitPrefix, pair[[2]], .lts_cast_ts)]] # pair x
 
       # print(paste("chosenObs_x:", .key_num, pair$x))
       # print(paste("chosenObs_x:", .key_num, pair[[2]])) # hotfix comment out August 2 2022
@@ -99,6 +94,16 @@ lts_wide_ts_to_ccf <- function(.lts_cast_ts = NULL, .lts_variables = NULL) {
   }
   message("finished calculating CCFs: ccf(y, x) at lag k = cor(y[t+k], x[t]); positive lag means x leads y")
   return(lts_ccf_list)
+}
+
+#' Exact wide-table column name for one unit and variable
+#' @noRd
+lts_wide_colname <- function(.key, .prefix, .var, .wide) {
+  nm <- paste(.prefix, .var, sep = "/")
+  if (!nm %in% names(.wide)) {
+    stop("Internal error: no column '", nm, "' for unit '", .key, "' in the wide time table.", call. = FALSE)
+  }
+  nm
 }
 
 
