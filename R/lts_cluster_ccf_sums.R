@@ -24,8 +24,11 @@ lts_cluster_ccf_summs <- function(
 
     # mapping arguments to function variables
   .lts_compare_by <- .lts_variables$lts_compare_by
-  if(.lts_variables$lts_clusterByPortions == TRUE) {.lts_catGroups_sum_to_cluster <- .lts_ccf_with_summs$lts_ccf_summaries$lts_catGroups_portions}else{ #hotfix October 1 2022
+  if(.lts_variables$lts_clusterByPortions == TRUE) {.lts_catGroups_sum_to_cluster <- .lts_ccf_with_summs$lts_ccf_summaries$lts_catGroups_portions #hotfix October 1 2022
+    .lts_cluster_value <- "cat2_portion"
+  }else{ #hotfix October 1 2022
     .lts_catGroups_sum_to_cluster <- .lts_ccf_with_summs$lts_ccf_summaries$lts_catGroups_summ_modeMaxCorrLAG #hotfix October 1 2022
+    .lts_cluster_value <- "catGroups_mean_corr_atModeLAG" #mean CCF at each group's mode lag
   }#hotfix October 1 2022
 
   # .lts_catGroups_sum_to_cluster <- .lts_ccf_with_summs$lts_ccf_summaries$lts_catGroups_summ_modeMaxCorrLAG # commented out hotfix October 1 2022
@@ -44,7 +47,7 @@ lts_cluster_ccf_summs <- function(
       id_cols = c(.lts_variables$lts_compare_by[2]), #use the categorical variable not chosen in names from
       names_from = .lts_variables$lts_compare_by[1], #lts_cluster_feature1 hereafter
       # values_from = "catGroups_mean_corr_atModeLAG") #hotfix October 1 2022, commented out to let type of clustering change
-      values_from =   names(.lts_catGroups_sum_to_cluster[length(.lts_catGroups_sum_to_cluster)]))# final column of group being clustered
+      values_from =   tidyr::all_of(.lts_cluster_value)) #named explicitly; previously "the final column", which broke silently if columns were added
 
 
 
