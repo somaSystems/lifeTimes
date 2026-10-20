@@ -530,12 +530,12 @@ lts_catGroups_summ_modeMax <-  merge(lts_catGroups_summ, lts_catGroups_summ_mode
  lts_compare_by_1_totals <- .lts_ccfWithMetaData %>%
   # dplyr::select(theLAG, theCCF, !!rlang::sym(.lts_uniqueID_colname))%>% #group by unique ID
   dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]])) %>% #group by categorical variables
-  dplyr::tally(name = "n_cat1")
+  dplyr::summarise(n_cat1 = dplyr::n_distinct(!!rlang::sym(.lts_uniqueID_colname)), .groups = "drop") #count units, not CCF rows
 
 lts_compare_by_1_with_compare_by_2_breakdown <- .lts_ccfWithMetaData %>%
   dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]]), #group by categorical variables
                   !!rlang::sym(.lts_compare_by[[2]])) %>%
-  dplyr::tally(name = "n_cat2_per_cat1")
+  dplyr::summarise(n_cat2_per_cat1 = dplyr::n_distinct(!!rlang::sym(.lts_uniqueID_colname)), .groups = "drop") #count units, not CCF rows
 
 
 lts_compare_by_portions <- dplyr::left_join(lts_compare_by_1_totals, lts_compare_by_1_with_compare_by_2_breakdown, by = c(.lts_compare_by[[1]]))
