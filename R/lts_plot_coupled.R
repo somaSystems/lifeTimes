@@ -61,7 +61,9 @@ berryTwig <- ggplot(data = subset_.lts_final_clusters)+ #changed the lagTo meanC
   viridis::scale_color_viridis(option = "magma", discrete =TRUE)+
   facet_wrap(vars(!!rlang::sym(.lts_facet_by)))+ #need to make this a variable
   theme_classic()+
-  geom_vline(xintercept = 0, alpha = 0.2)
+  geom_vline(xintercept = 0, alpha = 0.2)+
+  labs(x = "median CCF, positive minus negative lags\n(> 0: x leads y)",
+       y = "mean CCF at most frequent peak lag")
 
  berryTwig
  return(berryTwig)
