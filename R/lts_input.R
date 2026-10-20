@@ -5,7 +5,11 @@
 #' @param .tsData tidy time series data
 #' @param .time name of the "time" variable
 #' @param .compare_categorical names of categorical or explanatory variables to compare CCFs by. In future releases of this function, if there is only one explanatory variable, it will be possible to include a key of set of ".pairedComparisons".
-#' @param .pairedComparisons a single pair or list of pairs, of names of variables to generate cross correlations for.
+#' @param .pairedComparisons a list of pairs of variable names to generate cross
+#'   correlations for. Each pair is either named, `list(y = "a", x = "b")`, or
+#'   unnamed, `list("a", "b")`, in which case the first element is `y` and the
+#'   second is `x`. Lag sign: the CCF at lag k estimates
+#'   cor(y[t + k], x[t]), so a peak at a positive lag means `x` leads `y`.
 #' @param .plot_measured_variables logical parameter, set to TRUE if using one categorical variables and want different CCFs plotted against a single categorical variable.
 #' @param .uniqueID_colname name of colum with unique identifier
 #' @param .lagMax maximum lag in CCFs
@@ -49,7 +53,7 @@ lts_input <-  function(.tsData = NULL,
                         lts_time = .time,
                         lts_compare_by = .compare_categorical,
                         lts_plot_measured_variables = .plot_measured_variables,
-                        lts_pariedComparisons = .pairedComparisons,
+                        lts_pariedComparisons = lts_normalise_pairs(.pairedComparisons), #canonical (y, x) order
                         lts_uniqueID_colname = .uniqueID_colname,
                         lts_lagMax = .lagMax, # hotfix july 27 2-22
                         lts_clusterByPortions = .clusterByPortions, #hotfix August 2 2022

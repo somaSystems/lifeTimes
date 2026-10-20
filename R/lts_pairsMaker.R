@@ -4,7 +4,9 @@
 #' Alternatively, by setting "defined = TRUE", this function can take a table of pre-defined variables to compare.
 #' @param cols a vector of column names to be compared
 #' @param defined set to TRUE if entering a table or dataframe ofpre-defined pairs
-#' @return returns a list of elements, where each element is a list of variables that will have CCFs calculated
+#' @return returns a list of elements, where each element is a list of variables that will have CCFs calculated.
+#'   Each pair is named `list(y = <first column>, x = <second column>)`. A CCF
+#'   peak at a positive lag means `x` leads `y` (see `lts_input()`).
 #' @export
 #'
 #' @examples  lts_pairsMaker(c("pigeon","ferret","crab"))
@@ -44,8 +46,7 @@ lts_pairsMaker <- function(cols = NULL,
 
   paired <- mapply(c, df_lts_pairs[[1]], df_lts_pairs[[2]], SIMPLIFY = FALSE) #make a list of sets of pairs
 
-  proto_listOflists <- vector("list",length(paired)) #make an empty list for holding lists of pairs
-  lts_listOflists <- lapply(paired, function(x) proto_listOflists[x] <- as.list(x)) #create lists of pairs
+  lts_listOflists <- lapply(paired, function(x) stats::setNames(as.list(x), c("y", "x"))) #create lists of pairs, first = y, second = x
 
   return(lts_listOflists)
 
