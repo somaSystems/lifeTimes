@@ -32,7 +32,9 @@
 #'   element of the output of `lts_in()`
 #' @return a data frame with one row per unit: ID, number of observations,
 #'   grid length, time step, status, number of inserted (NA) time points, largest
-#'   deviation of a gap from a whole number of steps, and the largest gap in steps
+#'   deviation of a gap from a whole number of steps, the largest gap in steps, and
+#'   the unit's typical single-step gap as a multiple of the time step (about 1 if
+#'   the unit is sampled at the time step; a warning is given beyond 5\%)
 #' @export
 lts_time_grid <- function(.lts_variables) {
   g <- lts_unit_grids(.lts_variables)
@@ -45,6 +47,7 @@ lts_time_grid <- function(.lts_variables) {
     inserted = vapply(g$series, `[[`, integer(1), "inserted"),
     max_dev = vapply(g$series, `[[`, numeric(1), "max_dev"),
     max_gap_steps = vapply(g$series, `[[`, integer(1), "max_k"),
+    typical_gap_steps = vapply(g$series, `[[`, numeric(1), "step_ratio"),
     row.names = NULL, stringsAsFactors = FALSE
   ) -> out
   names(out)[1] <- .lts_variables$lts_uniqueID_colname
@@ -77,6 +80,11 @@ lts_unit_grids <- function(.lts_variables) {
     gaps <- unlist(lapply(rows_by_unit, function(ix) diff(sort(tnum[ix]))), use.names = FALSE)
     step <- lts_infer_step(gaps)
     step_source <- "inferred"
+    if (!is.na(step) && step < 0.01 * stats::median(gaps[gaps > 0])) {
+      stop("The inferred time step (", signif(step, 4), ") is implausibly small compared with the typical gap (",
+           signif(stats::median(gaps[gaps > 0]), 4), "): are there near-duplicate time points? Set `.timeStep`.",
+           call. = FALSE)
+    }
   }
 
   series <- lapply(rows_by_unit, function(ix) lts_unit_series(d[ix, c(time_col, vars), drop = FALSE], tnum[ix], step))
@@ -100,7 +108,7 @@ lts_unit_series <- function(.unit, .tnum, .step) {
   tt <- .tnum[ord]
   rownames(.unit) <- NULL
   out <- list(data = .unit, status = "single", inserted = 0L, max_dev = 0, max_k = 1L, median_k = 1,
-              n_obs = length(tt))
+              step_ratio = NA_real_, n_obs = length(tt))
   if (length(tt) < 2 || is.na(.step)) return(out)
 
   ratio <- diff(tt) / .step
@@ -110,6 +118,7 @@ lts_unit_series <- function(.unit, .tnum, .step) {
   out$max_dev <- max(dev)
   out$max_k <- as.integer(max(k))
   out$median_k <- stats::median(k)
+  out$step_ratio <- stats::median(ratio / pmax(k, 1)) #~1 if this unit is sampled at the dataset step
 
   n_grid <- 1 + sum(k)
   if (any(k < 1) || max(dev) > 0.25 || n_grid > 1e5) {
@@ -159,6 +168,16 @@ lts_report_unit_grids <- function(.grids) {
     warning("Time points are not evenly spaced in ", sum(status == "irregular"), " unit(s) (e.g. ",
             some(status == "irregular"), "). For these units CCF lags count observations in time order, ",
             "not time steps. See lts_time_grid().", call. = FALSE)
+  }
+  #a unit whose gaps are consistently off the step (not jitter around it) is sampled at a different interval
+  step_ratio <- vapply(s, `[[`, numeric(1), "step_ratio")
+  off <- !is.na(step_ratio) & abs(step_ratio - 1) > 0.05 & status != "irregular"
+  if (any(off)) {
+    warning(sum(off), " unit(s) are sampled at an interval more than 5% away from the time step ",
+            signif(.grids$step, 6), " (e.g. ", some(off), ", typical gap ",
+            paste(utils::head(signif(step_ratio[off] * .grids$step, 4), 3), collapse = ", "),
+            "). Their lags are in steps of ", signif(.grids$step, 6), " only approximately. ",
+            "Set `.timeStep`, or analyse these units separately.", call. = FALSE)
   }
   #a unit whose typical gap is 2+ steps is sampled every k-th step (or lost most frames)
   coarse <- vapply(s, `[[`, numeric(1), "median_k") >= 2 & status != "irregular"

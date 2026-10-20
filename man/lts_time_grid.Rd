@@ -13,7 +13,9 @@ element of the output of `lts_in()`}
 \value{
 a data frame with one row per unit: ID, number of observations,
   grid length, time step, status, number of inserted (NA) time points, largest
-  deviation of a gap from a whole number of steps, and the largest gap in steps
+  deviation of a gap from a whole number of steps, the largest gap in steps, and
+  the unit's typical single-step gap as a multiple of the time step (about 1 if
+  the unit is sampled at the time step; a warning is given beyond 5\%)
 }
 \description{
 CCF lags are counted in time steps. `lts_time_grid()` shows, for each unit,
