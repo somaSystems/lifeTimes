@@ -27,26 +27,18 @@ lts_metaData_ccf_join <- function(
   { lts_ccfWithMetaData_compareBy <- lts_ccfWith_compareBy
   }
 
-  if(sum(is.na(lts_ccfWithMetaData_compareBy$theCCF))>0){   #Start hotfix added march 5 2022 to remove CCF that are NA
-    # na_ccfrows <- (lts_ccfWithMetaData_compareBy[is.na(lts_ccfWithMetaData_compareBy$theCCF),]) #get rows where ccf is na
-    na_ccf_row_index <-  which(is.na(lts_ccfWithMetaData_compareBy$theCCF)) # get rows that are na in ccf
-    na_rows_key_feat <- lts_ccfWithMetaData_compareBy[na_ccf_row_index,c( .lts_variables$lts_uniqueID_colname,"theFeature")] #get ID and feature
-
-    merge_na_rows_key_feat <- paste(na_rows_key_feat$unq_key_garmin, na_rows_key_feat$theFeature, sep ="_") #get each combo of key and ID
-    # unique(na_rows_key_feat)
-    for(naItem in seq_along( unique(merge_na_rows_key_feat))){
-    # message("removing ccfs for: ", unique(merge_na_rows_key_feat),"\n","-------","\n")
-      message( naItem,": ","CCF Value is NA so removing: ", unique(merge_na_rows_key_feat)[[naItem]],"\n","-------")
-
-      filt_narm_meta_df <- lts_ccfWithMetaData_compareBy %>%
-        filter(!is.na(theCCF)) ##End hotfix march 5 2022
-
-    }
-
-
-
-    lts_ccfWithMetaData_compareBy <- filt_narm_meta_df #return filtered CCF
-    } #report rows that are removed to the user
+  #remove CCF values that are NA (e.g. one series is constant, or there are
+  #no overlapping observations at that lag), and say which unit x pair they came from
+  na_ccf <- is.na(lts_ccfWithMetaData_compareBy$theCCF)
+  if(any(na_ccf)){
+    na_rows_key_feat <- unique(lts_ccfWithMetaData_compareBy[na_ccf, c(.lts_variables$lts_uniqueID_colname, "theFeature")])
+    na_labels <- paste0(na_rows_key_feat[[.lts_variables$lts_uniqueID_colname]], " (",
+                        gsub(" \n versus \n ", " vs ", as.character(na_rows_key_feat$theFeature), fixed = TRUE), ")")
+    message("CCF values are NA and were removed for ", length(na_labels), " unit x pair(s): ",
+            paste(utils::head(na_labels, 10), collapse = ", "), if (length(na_labels) > 10) ", ..." else "")
+    lts_ccfWithMetaData_compareBy <- lts_ccfWithMetaData_compareBy[!na_ccf, , drop = FALSE]
+    rownames(lts_ccfWithMetaData_compareBy) <- NULL
+  }
 
 
 
