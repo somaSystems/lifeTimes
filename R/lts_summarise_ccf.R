@@ -420,22 +420,32 @@ Mode <- function(x) {
 #Single OBS, by MAXCCF, LAG AT MAX, modeMAX LAG and CORR AT MODE MAX LAG
 
 #get Lag with the mode (most frequent) max correlation for the entire dataset
-lts_singleton_mut_modeMaxCorrLAG <- .lts_ccfWithMetaData %>%
+#per unit and pair: the lag of the maximum CCF (first lag wins ties)
+lts_singleton_unitMax <- .lts_ccfWithMetaData %>%
   dplyr::select(theLAG, theCCF, dplyr::all_of(.lts_unit_keys))%>% #group by unique ID and pair
   dplyr::group_by(!!!rlang::syms(.lts_unit_keys))%>%
   dplyr::slice_max(theCCF, n =1, with_ties = FALSE) %>% #get the top CCF (max per group)
   dplyr::rename(maxCCF = theCCF, LAGatMaxCCF =theLAG)%>%
-  dplyr::group_by(theFeature)%>% #mode LAG over all units, separately for each pair
-  dplyr::mutate(allDataModeLag = Mode(LAGatMaxCCF), mean_corr_at_allDataModeLag = mean(maxCCF)) %>%
   dplyr::ungroup()
 
-lts_singleton_summ_modeMaxCorrLAG <- .lts_ccfWithMetaData %>%
-  dplyr::select(theLAG, theCCF, dplyr::all_of(.lts_unit_keys))%>% #group by unique ID and pair
-  dplyr::group_by(!!!rlang::syms(.lts_unit_keys))%>%
-  dplyr::slice_max(theCCF, n =1, with_ties = FALSE) %>% #get the top CCF (max per group)
-  dplyr::rename(maxCCF = theCCF, LAGatMaxCCF =theLAG)%>%
+#per pair, over all units: the most frequent lag-at-max (mode lag), the mean of
+#the units' own maxima (each at its own lag), and the mean CCF AT the mode lag.
+#Before 0.1.1, "mean_corr_at_allDataModeLag" held the mean of the maxima.
+lts_singleton_summ_modeMaxCorrLAG <- lts_singleton_unitMax %>%
   dplyr::group_by(theFeature)%>% #mode LAG over all units, separately for each pair
-  dplyr::summarise(allDataModeLag = Mode(LAGatMaxCCF), mean_corr_at_allDataModeLag = mean(maxCCF))
+  dplyr::summarise(allDataModeLag = Mode(LAGatMaxCCF), mean_maxCCF = mean(maxCCF), .groups = "drop")
+
+lts_singleton_corrAtMode <- .lts_ccfWithMetaData %>%
+  dplyr::inner_join(lts_singleton_summ_modeMaxCorrLAG[c("theFeature", "allDataModeLag")], by = "theFeature") %>%
+  dplyr::filter(theLAG == allDataModeLag) %>%
+  dplyr::group_by(theFeature) %>%
+  dplyr::summarise(mean_corr_at_allDataModeLag = mean(theCCF), .groups = "drop")
+
+lts_singleton_summ_modeMaxCorrLAG <- dplyr::left_join(lts_singleton_summ_modeMaxCorrLAG,
+                                                      lts_singleton_corrAtMode, by = "theFeature")
+
+lts_singleton_mut_modeMaxCorrLAG <- dplyr::left_join(lts_singleton_unitMax,
+                                                     lts_singleton_summ_modeMaxCorrLAG, by = "theFeature")
 
 
 # #get mean correlation across all of data set at lag with max mean correlation
@@ -462,34 +472,39 @@ lts_catGroups_summ_perLAG <- .lts_ccfWithMetaData %>%
 #starting with already summarised mean Corr per lag,
 #group by categorical variables and take the top lag (there can only be top because of the grouping)
 
-lts_catGroups_mut_modeMaxCorrLAG <- .lts_ccfWithMetaData %>%
-  # dplyr::select(theLAG, theCCF, !!rlang::sym(.lts_uniqueID_colname))%>% #group by unique ID
+#per unit and pair: the row of the maximum CCF (first lag wins ties)
+lts_catGroups_unitMax <- .lts_ccfWithMetaData %>%
   dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname),
                   theFeature #hotfix March 2022 to make work for single categoricals
                   )%>% #group by unique IDS
   dplyr::slice_max(theCCF, n =1, with_ties = FALSE) %>% #get the top CCF for each ID
   dplyr::ungroup()%>% #ungroup to so just left with IDs and their max
-  dplyr::rename(maxCCF = theCCF, LAGatMaxCCF =theLAG)%>% # rename the columns to reflect that they are Max values
+  dplyr::rename(maxCCF = theCCF, LAGatMaxCCF =theLAG) # rename the columns to reflect that they are Max values
+
+#per group (category 1 x category 2): the mode lag-at-max, the mean of the
+#units' own maxima, and the mean CCF AT the group's mode lag. The last one is
+#what the plots and default clustering use ("mean Corr at most frequent max lag").
+#Before 0.1.1, catGroups_mean_corr_atModeLAG held the mean of the maxima.
+lts_catGroups_summ_modeMaxCorrLAG <- lts_catGroups_unitMax %>%
   dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]]), #group by categorical variables
                   !!rlang::sym(.lts_compare_by[[2]])) %>%
-  # dplyr::ungroup()%>% #ungroup to just get the Mode LAG of everything
-  dplyr::mutate(catGroups_ModeLAGatMax = Mode(LAGatMaxCCF), #get mode LAG with Max
-                catGroups_mean_corr_atModeLAG = mean(maxCCF)) #get mean corr at mode Lag
-
-
-lts_catGroups_summ_modeMaxCorrLAG <- .lts_ccfWithMetaData %>%
-  # dplyr::select(theLAG, theCCF, !!rlang::sym(.lts_uniqueID_colname))%>% #group by unique ID
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname),
-                  theFeature #hotfix March 2022 to make work for single categoricals
-                  )%>% #group by unique IDS
-  dplyr::slice_max(theCCF, n =1, with_ties = FALSE) %>% #get the top CCF for each ID
-  dplyr::ungroup()%>% #ungroup to so just left with IDs and their max
-  dplyr::rename(maxCCF = theCCF, LAGatMaxCCF =theLAG)%>% # rename the columns to reflect that they are Max values
-  dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]]), #group by categorical variables
-                  !!rlang::sym(.lts_compare_by[[2]])) %>%
-  # dplyr::ungroup()%>% #ungroup to just get the Mode LAG of everything
   dplyr::summarise(catGroups_ModeLAGatMax = Mode(LAGatMaxCCF), #get mode LAG with Max
-                catGroups_mean_corr_atModeLAG = mean(maxCCF)) #get mean corr at mode Lag
+                   catGroups_mean_maxCCF = mean(maxCCF), #mean of each unit's own maximum
+                   .groups = "drop")
+
+lts_catGroups_corrAtMode <- .lts_ccfWithMetaData %>%
+  dplyr::inner_join(lts_catGroups_summ_modeMaxCorrLAG[c(.lts_compare_by[[1]], .lts_compare_by[[2]], "catGroups_ModeLAGatMax")],
+                    by = c(.lts_compare_by[[1]], .lts_compare_by[[2]])) %>%
+  dplyr::filter(theLAG == catGroups_ModeLAGatMax) %>%
+  dplyr::group_by(!!rlang::sym(.lts_compare_by[[1]]),
+                  !!rlang::sym(.lts_compare_by[[2]])) %>%
+  dplyr::summarise(catGroups_mean_corr_atModeLAG = mean(theCCF), .groups = "drop") #mean corr at mode Lag
+
+lts_catGroups_summ_modeMaxCorrLAG <- dplyr::left_join(lts_catGroups_summ_modeMaxCorrLAG, lts_catGroups_corrAtMode,
+                                                      by = c(.lts_compare_by[[1]], .lts_compare_by[[2]]))
+
+lts_catGroups_mut_modeMaxCorrLAG <- dplyr::left_join(lts_catGroups_unitMax, lts_catGroups_summ_modeMaxCorrLAG,
+                                                     by = c(.lts_compare_by[[1]], .lts_compare_by[[2]]))
 
 
 #recent added 12_2_2022
