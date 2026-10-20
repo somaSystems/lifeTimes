@@ -8,7 +8,7 @@ d <- rbind(unit_df("ok", t = 1:120, X = s$X, Y = s$Y),
 pair <- list(p = list(y = "Y", x = "X"))
 
 test_that("a unit with an all-NA CCF is dropped with a message, without dplyr attached", {
-  expect_false("package:dplyr" %in% search())
+  skip_if("package:dplyr" %in% search(), "dplyr is attached, so the 0.1.0 bug would be masked")
   inp <- lts_input(.tsData = d, .time = "time", .compare_categorical = c("cond", "rep"),
                    .pairedComparisons = pair, .uniqueID_colname = "id", .lagMax = 10)
   cc <- quiet(lts_ccf_df(lts_wide_ts_to_ccf(lts_tsToWide(inp), inp), inp))

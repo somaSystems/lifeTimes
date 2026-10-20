@@ -40,8 +40,8 @@ test_that("unit-level mode-lag summary follows the same definitions", {
   expect_equal(s$mean_maxCCF, mean(tapply(cc$theCCF, cc$id, max)))
 })
 
-test_that("default clustering uses the corrected statistic", {
+test_that("default clustering uses the mean CCF at the mode lag (computed independently)", {
   m <- rm_$lts_clust_outputs$clust_matrix
-  expect_equal(unname(m[1, "A"]), grp$catGroups_mean_corr_atModeLAG[grp$cond == "A"])
-  expect_equal(unname(m[1, "B"]), grp$catGroups_mean_corr_atModeLAG[grp$cond == "B"])
+  expect_equal(unname(m[1, "A"]), mean(cc$theCCF[cc$cond == "A" & cc$theLAG == 3]))
+  expect_equal(unname(m[1, "B"]), mean(cc$theCCF[cc$cond == "B" & cc$theLAG == 5]))
 })
