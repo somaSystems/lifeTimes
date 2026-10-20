@@ -21,6 +21,9 @@ if(.lts_variables$lts_plot_measured_variables == TRUE){ #include "theFeature" in
 
     .lts_compare_by <- .lts_variables$lts_compare_by
     .lts_uniqueID_colname <- .lts_variables$lts_uniqueID_colname #hotfix feb 2022 move to after if statement
+    # unit-level ("singleton") summaries are per unit AND per variable pair;
+    # grouping by unit alone pooled different pairs into one number
+    .lts_unit_keys <- c(.lts_uniqueID_colname, "theFeature")
 
 #default variables if null
 if(is.null(.lts_variables)){
@@ -40,7 +43,7 @@ if(is.null(.lts_variables)){
 #calculate rates of change in correlation between lags (how quickly does correlation change)
 #rate of change in  correlation as a function of
 lts_metadf_diffed <- .lts_ccfWithMetaData %>%
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname)) %>% #hotfix Feb 20 2022
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys)) %>% #hotfix Feb 20 2022
   # dplyr::mutate_at("theCCF", ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) # comment out June 5 2023
   dplyr::mutate_at("theCCF", ~ . - dplyr::lag(., n = 1, default = NA) ) # comment in  June 5 2023
 
@@ -54,7 +57,7 @@ lts_metadf_diffed <- .lts_ccfWithMetaData %>%
 ### with one metric per unit of observation
 
 lts_summ_key_num <- .lts_ccfWithMetaData %>%
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname)) %>%
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys)) %>%
   dplyr::summarise(mean_corr = mean(theCCF),
             max_corr = max(theCCF),
             min_corr = min(theCCF),
@@ -68,7 +71,7 @@ lts_summ_key_num_portion <- .lts_ccfWithMetaData %>%
     (theLAG < (!!.lts_portion)*max(theLAG)) &
       (theLAG > (!!.lts_portion)*min(theLAG))
   ) %>%
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname)) %>%
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys)) %>%
   dplyr::summarise(mean_corr_lts_portion = mean(theCCF),
     max_corr_lts_portion = max(theCCF),
     min_corr_lts_portion = min(theCCF),
@@ -105,7 +108,7 @@ lts_metadf_range$lag_range <-
 #group by unique observation, prior, post or zero, and get summary stats
 lts_summ_lag_range <- lts_metadf_range %>%
   # dplyr::filter(lag_range != "zeroLAG") %>% #consider all lags (including zero)
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname), lag_range) %>%
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys), lag_range) %>%
   dplyr::summarise(mean_corr_by_lag_range = mean(theCCF),
                    max_corr_by_lag_range = max(theCCF),
                    min_corr_by_lag_range = min(theCCF),
@@ -119,7 +122,7 @@ lts_summ_lag_range_portion <- lts_metadf_range %>%
     (theLAG < (!!.lts_portion)*max(theLAG)) &
       (theLAG > (!!.lts_portion)*min(theLAG))
   ) %>%
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname), lag_range) %>%
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys), lag_range) %>%
   dplyr::summarise(mean_corr_by_lag_range_lts_portion = mean(theCCF),
                    max_corr_by_lag_range_lts_portion = max(theCCF),
                    min_corr_by_lag_range_lts_portion = min(theCCF),
@@ -139,14 +142,14 @@ colnames(lts_summ_lag_range_portion) <-
 #positive minus prior
 lts_summ_lag_range_diffed <- lts_summ_lag_range %>%
   dplyr::filter(lag_range != "zeroLAG") %>% #only consider positive or negative lags
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys))%>%
   # dplyr::mutate(dplyr::across(where(is.numeric), ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" )) %>% #hotfix march 12 2022 # comment out June 5 2023
   dplyr::mutate(dplyr::across(where(is.numeric), ~ . - dplyr::lag(., n = 1, default = NA) )) %>% #hotfix march 12 2022 # comment in June 5 2023
 
   # dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
-  dplyr::select(!!rlang::sym(.lts_uniqueID_colname),where(is.numeric))%>% # added extra selecct by unique ID on March 12 2022
+  dplyr::select(dplyr::all_of(.lts_unit_keys),where(is.numeric))%>% # added extra selecct by unique ID on March 12 2022
   dplyr::rename_with(function(x) paste0("posNegDiff",x),where(is.numeric))%>%
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys))%>%
   dplyr::slice(-1) #remove first observation (first lag of each)
 
 
@@ -156,14 +159,14 @@ lts_summ_lag_range_diffed <- lts_summ_lag_range %>%
 #positive minus prior
 lts_summ_lag_range_diffed_portion <- lts_summ_lag_range_portion %>% #the portioning is built in from a previous step
   dplyr::filter(lag_range != "zeroLAG") %>% #only consider positive or negative lags
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys))%>%
   # dplyr::mutate(dplyr::across(where(is.numeric), ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" )) %>% #hotfix march 12 2022 #comment out June 5 2023
   dplyr::mutate(dplyr::across(where(is.numeric), ~ . - dplyr::lag(., n = 1, default = NA))) %>% #hotfix march 12 2022 # comment in June 5
 
   # dplyr::mutate_if(is.numeric, ~ . - dplyr::lag(., n = 1, default = NA),.keep = "all" ) %>%
-  dplyr::select(!!rlang::sym(.lts_uniqueID_colname),where(is.numeric))%>% #added missing grouping variable March 12 2022
+  dplyr::select(dplyr::all_of(.lts_unit_keys),where(is.numeric))%>% #added missing grouping variable March 12 2022
   dplyr::rename_with(function(x) paste0("posNegDiff",x),where(is.numeric)) %>%
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys))%>%
   dplyr::slice(-1) #remove first observation (first lag of each)
 
 ##### JOIN single unit of observation summary statistics, by unique ID
@@ -200,7 +203,7 @@ vector_indexOfDoubleID <-
 #join double list first
 lts_singletonSummary_doubleKey <-
   Reduce(function(dtf1, dtf2) merge(dtf1, dtf2,
-  by = c(.lts_uniqueID_colname, "lag_range"), all.x = TRUE),
+  by = c(.lts_unit_keys, "lag_range"), all.x = TRUE),
   lts_proto_summ_stats_list[vector_indexOfDoubleID])
 
 #add merged lists to a new list, and append the unmerged frames to this list
@@ -212,18 +215,18 @@ lts_sum_stats_list <-append(lts_sum_stats_list,
 #join double list first
 lts_singletonSummary <-
   Reduce(function(dtf1, dtf2) merge(dtf1, dtf2,
-  by = c(.lts_uniqueID_colname), all.x = TRUE),
+  by = c(.lts_unit_keys), all.x = TRUE),
    lts_sum_stats_list)
 
 ###NOW JOIN categorical variables and Make group summary stats
 unq_compareBy <-
-  unique(.lts_ccfWithMetaData[, c(.lts_variables$lts_compare_by, #hotfix feb 20 2022, so that works with single categorical variable
-                                     .lts_variables$lts_uniqueID_colname)])
+  unique(.lts_ccfWithMetaData[, unique(c(.lts_variables$lts_compare_by, #hotfix feb 20 2022, so that works with single categorical variable
+                                     .lts_unit_keys))])
 
 lts_singleton_summ_metadata <-
   merge(lts_singletonSummary,
   unq_compareBy,
-  by = c(.lts_variables$lts_uniqueID_colname))  #categorical variables
+  by = c(.lts_unit_keys))  #categorical variables
 
 ###OUTPUT ONE
 # lts_singletonSummary_metadata
@@ -418,19 +421,20 @@ Mode <- function(x) {
 
 #get Lag with the mode (most frequent) max correlation for the entire dataset
 lts_singleton_mut_modeMaxCorrLAG <- .lts_ccfWithMetaData %>%
-  dplyr::select(theLAG, theCCF, !!rlang::sym(.lts_uniqueID_colname))%>% #group by unique ID
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
+  dplyr::select(theLAG, theCCF, dplyr::all_of(.lts_unit_keys))%>% #group by unique ID and pair
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys))%>%
   dplyr::slice_max(theCCF, n =1, with_ties = FALSE) %>% #get the top CCF (max per group)
   dplyr::rename(maxCCF = theCCF, LAGatMaxCCF =theLAG)%>%
-  dplyr::ungroup()%>% #ungroup to just get the Mode LAG of everything
-  dplyr::mutate(allDataModeLag = Mode(LAGatMaxCCF), mean_corr_at_allDataModeLag = mean(maxCCF))
+  dplyr::group_by(theFeature)%>% #mode LAG over all units, separately for each pair
+  dplyr::mutate(allDataModeLag = Mode(LAGatMaxCCF), mean_corr_at_allDataModeLag = mean(maxCCF)) %>%
+  dplyr::ungroup()
 
 lts_singleton_summ_modeMaxCorrLAG <- .lts_ccfWithMetaData %>%
-  dplyr::select(theLAG, theCCF, !!rlang::sym(.lts_uniqueID_colname))%>% #group by unique ID
-  dplyr::group_by(!!rlang::sym(.lts_uniqueID_colname))%>%
+  dplyr::select(theLAG, theCCF, dplyr::all_of(.lts_unit_keys))%>% #group by unique ID and pair
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys))%>%
   dplyr::slice_max(theCCF, n =1, with_ties = FALSE) %>% #get the top CCF (max per group)
   dplyr::rename(maxCCF = theCCF, LAGatMaxCCF =theLAG)%>%
-  dplyr::ungroup()%>% #ungroup to just get the Mode LAG of everything
+  dplyr::group_by(theFeature)%>% #mode LAG over all units, separately for each pair
   dplyr::summarise(allDataModeLag = Mode(LAGatMaxCCF), mean_corr_at_allDataModeLag = mean(maxCCF))
 
 

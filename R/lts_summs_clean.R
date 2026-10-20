@@ -29,9 +29,10 @@ lts_summs_clean <- function(.lts_output = NULL){
   }
 
   #define internal function variables
-.lts_measures <- unlist(.lts_output$lts_variables$lts_pariedComparisons)
+.lts_measures <- unique(unlist(.lts_output$lts_variables$lts_pariedComparisons, use.names = FALSE))
 .lts_unique_ID_colnames <- .lts_output$lts_variables$lts_uniqueID_colname
-.lts_compare_by <- .lts_output$lts_variables$lts_compare_by
+#"theFeature" is added to compare_by for plotting in measured mode; it is not a column of the input data
+.lts_compare_by <- setdiff(.lts_output$lts_variables$lts_compare_by, "theFeature")
 # .lts_measures <- unlist(.lts_output$lts_variables$lts_pariedComparisons)
 names(.lts_measures) <- .lts_measures #fix names to be the same as the variables
 
@@ -53,20 +54,19 @@ names(.lts_measures) <- .lts_measures #fix names to be the same as the variables
   #summarise ccf from original data
   singleSums <- .lts_output$lts_ccf_summaries$lts_singleton_summ_metadata
 
-  #get categorical vectors
-  .lts_compare_by <- as.vector(.lts_output$lts_variables$lts_compare_by)
+  #summary values are the numeric columns; one row per unit after widening
+  valsFrom <- names(singleSums)[vapply(singleSums, is.numeric, logical(1))]
 
-  #make a function
-  '%!in%' <- function(x,y)!('%in%'(x,y))
-
-  #get index of columns that are in single sums but are not the categorical or unique IDs
-  valsFrom <- which(!(colnames(singleSums) %in% c(.lts_compare_by,.lts_unique_ID_colnames))) #colnames that are not already in categotical or uniqur ID
-
-  #make single sums wider, using valsFrom, so that only one row per key num
-  w_ccf_singleSumms <- pivot_wider(singleSums, #make wider so one row per kry num
-                              names_from = lag_range,
-                              values_from = all_of(valsFrom),
-                              names_glue = "{lag_range}_{.value}")
+  #singleton summaries are per unit AND per variable pair. With one pair, widen by
+  #lag range only (column names as before); with several, widen by pair as well,
+  #e.g. "Y_vs_X_negativeLAG_mean_corr", so that pairs are never pooled.
+  singleSums$lts_pair <- gsub(" \n versus \n ", "_vs_", as.character(singleSums$theFeature), fixed = TRUE)
+  multiPair <- length(unique(singleSums$lts_pair)) > 1
+  w_ccf_singleSumms <- tidyr::pivot_wider(singleSums, #make wider so one row per unit
+                              id_cols = tidyr::all_of(c(.lts_unique_ID_colnames, .lts_compare_by)),
+                              names_from = tidyr::all_of(if (multiPair) c("lts_pair", "lag_range") else "lag_range"),
+                              values_from = tidyr::all_of(valsFrom),
+                              names_glue = if (multiPair) "{lts_pair}_{lag_range}_{.value}" else "{lag_range}_{.value}")
 
 
   #now join sumOriginal and w_ccf_singleSums
