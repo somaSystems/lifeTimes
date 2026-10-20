@@ -6,11 +6,11 @@
 \usage{
 lts_input(
   .tsData = NULL,
-  .time = NULL,
-  .compare_categorical = NULL,
+  .time = c("dayOfseason"),
+  .compare_categorical = c("season", "catchmentRegion"),
   .plot_measured_variables = FALSE,
-  .pairedComparisons = NULL,
-  .uniqueID_colname = NULL,
+  .pairedComparisons = list(pair_1 = list(y = "flow_m3s", x = "rainfall_cm")),
+  .uniqueID_colname = "key_num",
   .lagMax = NULL,
   .clusterByPortions = FALSE,
   .metaData = NULL
@@ -31,9 +31,13 @@ unnamed, `list("a", "b")`, in which case the first element is `y` and the
 second is `x`. Lag sign: the CCF at lag k estimates
 cor(y[t + k], x[t]), so a peak at a positive lag means `x` leads `y`.}
 
-\item{.uniqueID_colname}{name of colum with unique identifier}
+\item{.uniqueID_colname}{name of column with a unique identifier for each unit
+(e.g. cell or track). IDs must be unique across the whole dataset, not just
+within a category: if track IDs restart per condition, paste the condition
+into the ID.}
 
-\item{.lagMax}{maximum lag in CCFs}
+\item{.lagMax}{maximum lag in CCFs, in time steps. If NULL, the default of
+`stats::ccf()` is used.}
 
 \item{.clusterByPortions}{defaults to cluster by mean correlation at mode maximum correlated lag, otherwise clusters by "portion" that each grouping/facet of data represents as a total of category 1.}
 
