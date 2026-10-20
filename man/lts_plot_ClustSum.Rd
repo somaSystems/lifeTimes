@@ -5,7 +5,7 @@
 \title{lts_leadLagClusterPlot}
 \usage{
 lts_plot_ClustSum(
-  .lts_output = lts_cluster,
+  .lts_output = NULL,
   .lts_chosen_clusterFeature = "posNegDiffmedian_corr_by_lag_range",
   .removeInstanceOfCategoricalByName = NULL,
   .categoryToRemoveInstanceFrom = NULL

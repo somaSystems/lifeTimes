@@ -10,3 +10,9 @@
 ^data-raw$
 ^codecov\.yml$
 ^lts_development$
+^README\.rmd$
+^README_files$
+^shiny_lifeTimes$
+^lts_demos$
+^ccf_time_series_demo\.png$
+^time_series_demo\.png$

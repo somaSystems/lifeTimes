@@ -4,7 +4,7 @@
 \alias{lts_ccf_df}
 \title{lts_ccf_to_df}
 \usage{
-lts_ccf_df(.lts_ccflist = lts_ccf_list, .lts_variables = NULL)
+lts_ccf_df(.lts_ccflist = NULL, .lts_variables = NULL)
 }
 \arguments{
 \item{.lts_ccflist}{output from lts_wide_ts_to_ccf()}
