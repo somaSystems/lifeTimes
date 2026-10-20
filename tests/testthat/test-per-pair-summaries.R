@@ -20,6 +20,9 @@ summ <- r2$lts_ccf_summaries$lts_singleton_summ_metadata
 test_that("singleton summaries have one row per unit x pair x lag range", {
   expect_equal(nrow(summ), 4 * 2 * 3)
   expect_equal(nrow(unique(summ[, c("id", "theFeature", "lag_range")])), nrow(summ))
+  # pooled values (0.1.0) were identical across a unit's pairs
+  z <- summ[summ$id == "c1" & summ$lag_range == "zeroLAG", ]
+  expect_gt(abs(diff(z$mean_corr)), 1e-6)
 })
 
 test_that("singleton means equal the mean of that pair's CCF, not of all pairs", {
@@ -48,8 +51,12 @@ test_that("lts_summs_clean gives one row per unit with pair-specific columns", {
   expect_equal(nrow(s$lts_clean_summ_join), 4)
 })
 
-test_that("with a single pair, lts_summs_clean keeps the previous column names", {
+test_that("with a single pair, lts_summs_clean keeps the 0.1.0 columns (minus 3 constant label columns)", {
   s <- lts_summs_clean(quiet(lts_in()))$lts_clean_summs
-  expect_true("zeroLAG_mean_corr" %in% names(s$lts_clean_summ_ccf))
+  dropped <- c("negativeLAG_lag_range", "positiveLAG_lag_range", "zeroLAG_lag_range") # held the labels themselves
+  old_ccf <- readLines(test_path("fixtures", "summs_clean_ccf_names_0.1.0.txt"))
+  old_join <- readLines(test_path("fixtures", "summs_clean_join_names_0.1.0.txt"))
+  expect_equal(names(s$lts_clean_summ_ccf), setdiff(old_ccf, dropped))
+  expect_equal(names(s$lts_clean_summ_join), setdiff(old_join, dropped))
   expect_equal(nrow(s$lts_clean_summ_ccf), 272)
 })
