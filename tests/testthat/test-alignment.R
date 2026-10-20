@@ -115,14 +115,81 @@ test_that("Date and POSIXct time columns are accepted", {
   expect_equal(peaks(run_lts(d, pair)), c(3, 3, -2, -2))
 })
 
-test_that("default lag.max is shared: the stats::ccf default for the longest unit", {
-  cc <- ccf_table(run_lts(staggered, pair, lag_max = NULL)) # units of 100 and 150 points
-  expect_equal(range(cc$theLAG[cc$id == "A"]), c(-18, 18))
-  expect_equal(range(cc$theLAG[cc$id == "B"]), c(-18, 18))
-  expect_equal(cc$theCCF[cc$id == "B"], ref_ccf(sb$Y, sb$X, lag_max = 18))
+test_that("default lag.max is shared: the stats::ccf default for the median unit length", {
+  cc <- ccf_table(run_lts(staggered, pair, lag_max = NULL)) # units of 100 and 150 points: median 125
+  expect_equal(range(cc$theLAG[cc$id == "A"]), c(-17, 17))
+  expect_equal(range(cc$theLAG[cc$id == "B"]), c(-17, 17))
+  expect_equal(cc$theCCF[cc$id == "B"], ref_ccf(sb$Y, sb$X, lag_max = 17))
 })
 
-test_that("units sampled at different steps give a warning", {
+test_that("default lag.max does not jump when one unit with a long gap is added", {
+  base_units <- four_units(function(i, n) 0:(n - 1))
+  extra <- unit_df("gap", t = c(0:29, 280:309), X = rnorm(60), Y = rnorm(60))
+  l1 <- range(ccf_table(run_lts(base_units, pair, lag_max = NULL))$theLAG)
+  l2 <- range(ccf_table(run_lts(rbind(base_units, extra), pair, lag_max = NULL))$theLAG)
+  expect_equal(l1, l2)
+})
+
+test_that("a unit observed only every other step gives a warning, and keeps lags in base steps", {
   d <- four_units(function(i, n) if (i == 1) 2 * (0:(n - 1)) else 0:(n - 1))
-  expect_warning(run_lts(d, pair), "different time steps")
+  expect_warning(r <- run_lts(d, pair), "every 2 or more time steps")
+  expect_equal(peaks(r)[2:4], c(3, -2, -2))
+})
+
+# --- one time step for the dataset (second review) ---------------------------
+
+test_that("a unit that lost many frames keeps the dataset time step", {
+  d <- four_units(function(i, n) 0:(n - 1))
+  lost <- (0:119)[(0:119) %% 5 %in% c(1, 3)] # 40% of p1's frames lost
+  d <- d[!(d$id == "p1" & d$time %in% lost), ]
+  r <- run_lts(d, pair)
+  expect_equal(peaks(r)[2:4], c(3, -2, -2))
+  # p1 equals stats::ccf(na.pass) on its series with NA at the lost frames. (With heavy
+  # missingness that estimator is attenuated and its peak can move; see NEWS.)
+  s <- shifted_pair(120, 3, seed = 701); y <- s$Y; x <- s$X; y[lost + 1] <- NA; x[lost + 1] <- NA
+  expect_equal(ccf_table(r)$theCCF[ccf_table(r)$id == "p1"], ref_ccf(y, x))
+  g <- lts_time_grid(lts_input(.tsData = d, .time = "time", .compare_categorical = c("cond", "rep"),
+                               .pairedComparisons = pair, .uniqueID_colname = "id"))
+  expect_equal(unique(g$step), 1)
+  expect_equal(g$n_grid[g$id == "p1"], max(d$time[d$id == "p1"]) - min(d$time[d$id == "p1"]) + 1)
+})
+
+test_that("a long tracking gap is filled, not treated as irregular", {
+  set.seed(10)
+  d <- four_units(function(i, n) 0:(n - 1))
+  d <- d[!(d$id == "p1" & d$time %in% 20:99), ] # 80-step gap in p1
+  expect_equal(peaks(run_lts(d, pair)), c(3, 3, -2, -2))
+})
+
+test_that("jittered frames with a missing-frame gap are placed by rounding, with a warning", {
+  set.seed(11)
+  d <- four_units(function(i, n) 300 * (0:(n - 1)) + stats::runif(n, -20, 20))
+  d <- d[!(d$id == "p1" & round(d$time / 300) %in% 50:55), ]
+  expect_warning(r <- run_lts(d, pair), "placed by rounding")
+  expect_equal(peaks(r), c(3, 3, -2, -2))
+})
+
+test_that("ordinary jitter does not trigger a step warning", {
+  set.seed(12)
+  d <- four_units(function(i, n) 300 * (0:(n - 1)) + stats::runif(n, -12, 12))
+  inp <- lts_input(.tsData = d, .time = "time", .compare_categorical = c("cond", "rep"),
+                   .pairedComparisons = pair, .uniqueID_colname = "id", .lagMax = 10)
+  expect_no_warning(quiet(lts_wide_ts_to_ccf(.lts_variables = inp)))
+})
+
+test_that(".timeStep overrides inference", {
+  d <- four_units(function(i, n) 2 * (0:(n - 1))) # every unit sampled every 2 time units
+  r1 <- run_lts(d, pair)                           # inferred step 2: lags in steps of 2
+  expect_equal(peaks(r1), c(3, 3, -2, -2))
+  r2 <- quiet(lts_in(.in_tsData = d, .in_time = "time", .in_compare_categorical = c("cond", "rep"),
+                     .in_pairedComparisons = pair, .in_uniqueID_colname = "id", .in_lagMax = 10,
+                     .in_timeStep = 1))            # step 1: the same peaks are at lags 6, 6, -4, -4
+  expect_equal(peaks(r2), c(6, 6, -4, -4))
+})
+
+test_that("units with fewer than 3 observations give no CCF; all such units is an error", {
+  d <- rbind(four_units(function(i, n) 0:(n - 1)), unit_df("tiny", t = 0:1, X = 1:2, Y = 2:1, cond = "B", rep = "r2"))
+  r <- run_lts(d, pair)
+  expect_false("tiny" %in% ccf_table(r)$id)
+  expect_error(run_lts(unit_df("one", t = 0, X = 1, Y = 1), pair), "fewer than 3 time points")
 })

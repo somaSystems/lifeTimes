@@ -72,6 +72,16 @@ lts_validate_input <- function(.lts_variables) {
              "`.plot_measured_variables = TRUE`, or call `lts_in()` once per pair.")
   }
 
+  ts <- .lts_variables$lts_timeStep
+  if (!is.null(ts) && !(is.numeric(ts) && length(ts) == 1 && is.finite(ts) && ts > 0)) {
+    stop_lts("`.timeStep` must be NULL or a single positive number.")
+  }
+  overlap <- intersect(.lts_variables$lts_metaData, c(id_col, cats))
+  if (length(overlap) > 0) {
+    stop_lts("`.metaData` must not include the ID or categorical columns (", paste(overlap, collapse = ", "),
+             "); they are added to the output already.")
+  }
+
   # --- columns exist and have usable types ---------------------------------
   needed <- unique(c(time_col, id_col, cats, pair_vars, .lts_variables$lts_metaData))
   missing_cols <- setdiff(needed, names(d))
@@ -95,6 +105,12 @@ lts_validate_input <- function(.lts_variables) {
   }
   if (anyNA(d[[id_col]])) {
     stop_lts("Unique ID column `", id_col, "` contains NA values.")
+  }
+
+  for (cc in cats) {
+    if (any(as.character(d[[cc]]) %in% "", na.rm = TRUE)) {
+      stop_lts("Categorical variable `", cc, "` has empty-string values; give them a name.")
+    }
   }
 
   # --- each unit belongs to exactly one combination of categories -----------

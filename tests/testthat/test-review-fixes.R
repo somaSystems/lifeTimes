@@ -52,3 +52,29 @@ test_that("categorical variables that are not fully crossed give a clear error",
              unit_df("b2", t = 1:100, X = s$X, Y = s$Y, cond = "B", rep = "r2"))
   expect_error(run_lts(d, list(p = list(y = "Y", x = "X"))), "fully crossed")
 })
+
+test_that("mode-lag keys keep NA and the string 'NA' apart", {
+  mk <- function(id, rep, k, seed) { s <- shifted_pair(100, k, seed); unit_df(id, t = 1:100, X = s$X, Y = s$Y, rep = rep) }
+  d <- rbind(mk("a", "NA", 2, 1), mk("b", "NA", 2, 2), mk("c", NA, 6, 3), mk("e", NA, 6, 4))
+  g <- lts_mode_lags(
+    data.frame(rep = c("NA", "NA", NA, NA), LAGatMaxCCF = c(2, 2, 6, 6)),
+    data.frame(rep = c("NA", NA), theLAG = c(2, 6), theCCF = c(1, 1)),
+    "rep", c("mode", "ties"))
+  expect_equal(g$mode[!is.na(g$rep)], 2)
+  expect_equal(g$mode[is.na(g$rep)], 6)
+})
+
+test_that("a unit with no observed values gets NA raw summaries, not Inf or 0", {
+  d <- rbind(d2p, transform(d2p[d2p$id == "u2", ], id = "u3"))
+  d$Y[d$id == "u2"] <- NA
+  r <- suppressWarnings(run_lts(d, two_pairs, cats = "cond", measured = TRUE))
+  o <- lts_summs_clean(r)$lts_clean_summs$lts_clean_summ_original
+  expect_true(all(is.na(unlist(o[o$id == "u2", grep("^Y_", names(o))]))))
+})
+
+test_that(".metaData naming a categorical column, and empty-string categories, are rejected", {
+  expect_error(quiet(lts_in(.in_tsData = d2p, .in_time = "time", .in_compare_categorical = "cond",
+                            .in_plot_measured_variables = TRUE, .in_pairedComparisons = two_pairs,
+                            .in_uniqueID_colname = "id", .in_metaData = "cond")), "must not include")
+  expect_error(run_lts(transform(d2p, cond = ""), two_pairs, cats = "cond", measured = TRUE), "empty-string")
+})
