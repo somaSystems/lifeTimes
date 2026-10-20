@@ -30,6 +30,7 @@ features that will be compared across datasets (e.g. in a classifier), set
 `.lagMax` explicitly so that it does not depend on which units are included.
 Units shorter than lag.max are padded with NA so that every unit has the same
 lags; lags with no overlapping observations give NA CCF values, which
-`lts_metaData_ccf_join()` removes with a message. Units with fewer than three
-paired observations give NA throughout.
+`lts_metaData_ccf_join()` removes with a message. Lags with fewer than five
+paired observations are set to NA as well. A default lag.max from the median
+unit gives a warning when unit lengths differ by more than 4x.
 }
