@@ -25,7 +25,11 @@ lts_input(
 
 \item{.plot_measured_variables}{logical parameter, set to TRUE if using one categorical variables and want different CCFs plotted against a single categorical variable.}
 
-\item{.pairedComparisons}{a single pair or list of pairs, of names of variables to generate cross correlations for.}
+\item{.pairedComparisons}{a list of pairs of variable names to generate cross
+correlations for. Each pair is either named, `list(y = "a", x = "b")`, or
+unnamed, `list("a", "b")`, in which case the first element is `y` and the
+second is `x`. Lag sign: the CCF at lag k estimates
+cor(y[t + k], x[t]), so a peak at a positive lag means `x` leads `y`.}
 
 \item{.uniqueID_colname}{name of colum with unique identifier}
 

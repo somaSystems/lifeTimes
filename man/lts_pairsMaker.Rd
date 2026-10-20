@@ -13,7 +13,9 @@ lts_pairsMaker(cols = NULL, defined = FALSE)
 \item{defined}{set to TRUE if entering a table or dataframe ofpre-defined pairs}
 }
 \value{
-returns a list of elements, where each element is a list of variables that will have CCFs calculated
+returns a list of elements, where each element is a list of variables that will have CCFs calculated.
+  Each pair is named `list(y = <first column>, x = <second column>)`. A CCF
+  peak at a positive lag means `x` leads `y` (see `lts_input()`).
 }
 \description{
 Alternatively, by setting "defined = TRUE", this function can take a table of pre-defined variables to compare.

@@ -26,7 +26,7 @@ lts_wide_ts_to_ccf <- function(.lts_cast_ts = NULL, .lts_variables = NULL) {
   .unqNumKey <-  .key_unqIDcombo[,.lts_variables$lts_uniqueID_colname]
   # } #hotfix no. 2, make this dynanimc, make sure to select contents (",")
 
-  .pairedComparisons =   .lts_variables$lts_pariedComparisons
+  .pairedComparisons <- lts_normalise_pairs(.lts_variables$lts_pariedComparisons) #canonical (y, x): ccf(y, x), positive lag = x leads y
 
   # lts_ccf_list <- vector("list", ncol(.lts_cast_ts[-1])/2)  # 1. loop  output
   # lts_ccf_list <- vector("list", ncol(.lts_cast_ts[-1]))  # 1. new length for list creation, eg. 5 things to compare*250 cells gives 1250 columns, but each one --> gives 10 unique combination
@@ -97,7 +97,7 @@ lts_wide_ts_to_ccf <- function(.lts_cast_ts = NULL, .lts_variables = NULL) {
 
     }
   }
-  cat("finished calculating ccf( x = ", pair[[1]], ", y = ", pair[[2]], " )")
+  message("finished calculating CCFs: ccf(y, x) at lag k = cor(y[t+k], x[t]); positive lag means x leads y")
   return(lts_ccf_list)
 }
 
