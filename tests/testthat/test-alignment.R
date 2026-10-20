@@ -36,8 +36,7 @@ test_that("time points missing from every unit are filled with NA, so lags stay 
   gappy <- staggered[staggered$time != 80, ]
   inp <- lts_input(.tsData = gappy, .time = "time", .compare_categorical = c("cond", "rep"),
                    .pairedComparisons = pair, .uniqueID_colname = "id", .lagMax = 10)
-  expect_message(w <- lts_tsToWide(inp), "Inserted 1 missing time point")
-  expect_equal(w$time, 1:150)
+  expect_message(lts_wide_ts_to_ccf(.lts_variables = inp), "Inserted 2 missing time point.*in 2 unit")
   cc <- ccf_table(run_lts(gappy, pair))
   yb <- sb$Y; xb <- sb$X; yb[80] <- NA; xb[80] <- NA
   expect_equal(cc$theCCF[cc$id == "B"], ref_ccf(yb, xb))
@@ -67,4 +66,63 @@ test_that("unit IDs containing regex characters are matched literally", {
   r <- run_lts(d, pair)
   expect_equal(peak_lag(r, "1.5"), 3)
   expect_equal(peak_lag(r, "125"), -5)
+})
+
+# --- units are aligned on their own time grids (review of 0.1.1 draft) -------
+
+four_units <- function(times_fun, lags = c(3, 3, -2, -2), n = 120) {
+  do.call(rbind, lapply(seq_along(lags), function(i) {
+    s <- shifted_pair(n, lags[i], seed = 700 + i)
+    unit_df(paste0("p", i), t = times_fun(i, n), X = s$X, Y = s$Y,
+            cond = if (i <= 2) "A" else "B", rep = if (i %% 2) "r1" else "r2")
+  }))
+}
+peaks <- function(r) vapply(paste0("p", 1:4), function(u) peak_lag(r, u), numeric(1), USE.NAMES = FALSE)
+
+test_that("stage positions acquired seconds apart do not interfere", {
+  d <- four_units(function(i, n) 300 * (0:(n - 1)) + 12 * (i - 1)) # frames every 300 s, offsets 0/12/24/36 s
+  expect_equal(peaks(run_lts(d, pair)), c(3, 3, -2, -2))
+})
+
+test_that("acquisition jitter is treated as regular sampling, with a message", {
+  set.seed(5)
+  d <- four_units(function(i, n) round(300 * (0:(n - 1)) + stats::runif(n, -2, 2), 1))
+  inp <- lts_input(.tsData = d, .time = "time", .compare_categorical = c("cond", "rep"),
+                   .pairedComparisons = pair, .uniqueID_colname = "id", .lagMax = 10)
+  expect_message(lts_wide_ts_to_ccf(.lts_variables = inp), "treated as regularly sampled")
+  expect_equal(peaks(run_lts(d, pair)), c(3, 3, -2, -2))
+})
+
+test_that("epoch-scale times with frames missing from every unit are completed", {
+  base <- 1.6e9
+  d <- four_units(function(i, n) base + 0.1 * (0:(n - 1)))
+  d <- d[!(round((d$time - base) / 0.1) %in% c(30, 31, 60)), ]
+  r <- run_lts(d, pair)
+  expect_equal(peaks(r), c(3, 3, -2, -2))
+  s <- shifted_pair(120, 3, seed = 701); y <- s$Y; x <- s$X; y[c(31, 32, 61)] <- NA; x[c(31, 32, 61)] <- NA
+  expect_equal(ccf_table(r)$theCCF[ccf_table(r)$id == "p1"], ref_ccf(y, x))
+})
+
+test_that("time values built in different ways (0.1 * k vs k / 10) are not misaligned", {
+  d <- four_units(function(i, n) if (i %% 2) 0.1 * (0:(n - 1)) else (0:(n - 1)) / 10)
+  expect_equal(peaks(run_lts(d, pair)), c(3, 3, -2, -2))
+})
+
+test_that("Date and POSIXct time columns are accepted", {
+  d <- four_units(function(i, n) as.Date("2020-01-01") + 0:(n - 1))
+  expect_equal(peaks(run_lts(d, pair)), c(3, 3, -2, -2))
+  d$time <- as.POSIXct("2020-01-01", tz = "UTC") + 60 * (0:119)
+  expect_equal(peaks(run_lts(d, pair)), c(3, 3, -2, -2))
+})
+
+test_that("default lag.max is shared: the stats::ccf default for the longest unit", {
+  cc <- ccf_table(run_lts(staggered, pair, lag_max = NULL)) # units of 100 and 150 points
+  expect_equal(range(cc$theLAG[cc$id == "A"]), c(-18, 18))
+  expect_equal(range(cc$theLAG[cc$id == "B"]), c(-18, 18))
+  expect_equal(cc$theCCF[cc$id == "B"], ref_ccf(sb$Y, sb$X, lag_max = 18))
+})
+
+test_that("units sampled at different steps give a warning", {
+  d <- four_units(function(i, n) if (i == 1) 2 * (0:(n - 1)) else 0:(n - 1))
+  expect_warning(run_lts(d, pair), "different time steps")
 })

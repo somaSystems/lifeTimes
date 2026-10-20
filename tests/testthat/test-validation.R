@@ -25,7 +25,7 @@ test_that("missing columns are named", {
   expect_error(run_lts(ok, list(p = list(y = "Y", x = "Z"))), "not found.*Z")
 })
 
-test_that("time must be numeric and complete", {
+test_that("time must be numeric (or a date-time) and complete", {
   expect_error(run_lts(transform(ok, time = as.character(time)), pair), "must be numeric")
   d <- ok; d$time[3] <- NA
   expect_error(run_lts(d, pair), "contains NA")
@@ -35,9 +35,15 @@ test_that("measured variables must be numeric", {
   expect_error(run_lts(transform(ok, X = as.character(X)), pair), "must be numeric: X")
 })
 
-test_that("'/' in IDs or category values is rejected (it is the wide-table separator)", {
-  expect_error(run_lts(transform(ok, id = "a/b"), pair), "must not contain")
-  expect_error(run_lts(transform(ok, cond = "ctrl/1"), pair), "must not contain")
+test_that("'/' in IDs or category values is allowed", {
+  expect_equal(peak_lag(run_lts(transform(ok, id = "a/b"), pair), "a/b"), 2)
+  expect_equal(peak_lag(run_lts(transform(ok, cond = "DMSO/EGF"), pair), "u1"), 2)
+})
+
+test_that("non-finite times are rejected; logical measured variables are accepted", {
+  d <- ok; d$time[60] <- Inf
+  expect_error(run_lts(d, pair), "non-finite")
+  expect_true(is.list(run_lts(transform(ok, L = X > 0), list(p = list(y = "Y", x = "L")))))
 })
 
 test_that("number of categorical variables must match the plotting design", {

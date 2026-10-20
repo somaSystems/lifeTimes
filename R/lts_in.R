@@ -4,9 +4,14 @@
 #' @param .in_time name of the "time" variable
 #' @param .in_compare_categorical names of categorical or explanatory variables to compare CCFs by. In future releases of this function, if there is only one explanatory variable, it will be possible to include a key of set of ".pairedComparisons".
 #' @param .in_plot_measured_variables logical parameter, set to TRUE if using one categorical variables and want different CCFs plotted against a single categorical variable.
-#' @param .in_pairedComparisons a single pair or list of pairs, of names of variables to generate cross correlations for.
-#' @param .in_uniqueID_colname name of column with unique identifier
-#' @param .in_lagMax maximum lag in CCFs
+#' @param .in_pairedComparisons a list of pairs of variable names, each named
+#'   `list(y = "a", x = "b")` or unnamed `list("a", "b")` (first = y). The CCF
+#'   at lag k estimates cor(y[t + k], x[t]): a peak at a positive lag means x
+#'   leads y. See `lts_pairsMaker()`.
+#' @param .in_uniqueID_colname name of column with a unique identifier for each
+#'   unit, unique across the whole dataset
+#' @param .in_lagMax maximum lag in CCFs, in time steps. If NULL, the
+#'   `stats::ccf()` default for the longest unit is used for all units.
 #' @param .in_clusterByPortions defaults to cluster by mean correlation at mode maximum correlated lag, otherwise clusters by "portion" that each grouping/facet of data represents as a total of category 1.
 #' @param .in_metaData name of columns with metaData
 #' @return calculated cross correlations, summary statistics and clustering that can be used for classification or plotting
@@ -36,8 +41,7 @@ lts_in <- function(.in_tsData = lts_catchmentsAndRivers,
                              .clusterByPortions = .in_clusterByPortions, #hotfix added August 2 2022
                              .metaData = .in_metaData )
 
-  lts_tsToWide(lts_inputVars) %>%
-  lts_wide_ts_to_ccf(.lts_variables = lts_inputVars) %>%
+  lts_wide_ts_to_ccf(.lts_variables = lts_inputVars) %>% #per-unit series; lts_tsToWide() is no longer needed here
   lts_ccf_df(.lts_variables = lts_inputVars) %>%
   lts_metaData_ccf_join(.lts_variables = lts_inputVars) %>%
   lts_summarise_ccf(.lts_variables = lts_inputVars) %>%
