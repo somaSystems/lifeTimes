@@ -8,7 +8,7 @@
 #'
 #' @return ccfs in the form of a data frame
 
-lts_ccf_df <- function(.lts_ccflist = lts_ccf_list, .lts_variables = NULL){
+lts_ccf_df <- function(.lts_ccflist = NULL, .lts_variables = NULL){
 
 
   if(is.null(.lts_variables)){

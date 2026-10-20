@@ -21,7 +21,7 @@ lts_plot_coupled <- function(.lts_output = NULL,
 
 
   if(is.null(.lts_output)){
-    return(print("please enter some lifeTimes output"))
+    stop("Enter the output of lts_in().", call. = FALSE)
   }
 
                             if(.lts_facet_by == "cat1"){
