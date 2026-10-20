@@ -25,11 +25,16 @@ lts_in(
 
 \item{.in_plot_measured_variables}{logical parameter, set to TRUE if using one categorical variables and want different CCFs plotted against a single categorical variable.}
 
-\item{.in_pairedComparisons}{a single pair or list of pairs, of names of variables to generate cross correlations for.}
+\item{.in_pairedComparisons}{a list of pairs of variable names, each named
+`list(y = "a", x = "b")` or unnamed `list("a", "b")` (first = y). The CCF
+at lag k estimates cor(y[t + k], x[t]): a peak at a positive lag means x
+leads y. See `lts_pairsMaker()`.}
 
-\item{.in_uniqueID_colname}{name of column with unique identifier}
+\item{.in_uniqueID_colname}{name of column with a unique identifier for each
+unit, unique across the whole dataset}
 
-\item{.in_lagMax}{maximum lag in CCFs}
+\item{.in_lagMax}{maximum lag in CCFs, in time steps. If NULL, the
+`stats::ccf()` default for the longest unit is used for all units.}
 
 \item{.in_clusterByPortions}{defaults to cluster by mean correlation at mode maximum correlated lag, otherwise clusters by "portion" that each grouping/facet of data represents as a total of category 1.}
 

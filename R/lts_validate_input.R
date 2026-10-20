@@ -73,26 +73,23 @@ lts_validate_input <- function(.lts_variables) {
   if (length(missing_cols) > 0) {
     stop_lts("Column(s) not found in `.tsData`: ", first_few(missing_cols, 20), ".")
   }
-  if (!is.numeric(d[[time_col]])) {
-    stop_lts("Time column `", time_col, "` must be numeric so that series can be ordered in time.")
+  tcol <- d[[time_col]]
+  if (!(is.numeric(tcol) || inherits(tcol, c("Date", "POSIXt", "difftime")))) {
+    stop_lts("Time column `", time_col, "` must be numeric, Date, POSIXct or difftime ",
+             "so that series can be ordered in time.")
   }
-  if (anyNA(d[[time_col]])) {
+  if (anyNA(tcol)) {
     stop_lts("Time column `", time_col, "` contains NA values.")
   }
-  non_numeric <- pair_vars[!vapply(d[pair_vars], is.numeric, logical(1))]
+  if (any(!is.finite(as.numeric(tcol)))) {
+    stop_lts("Time column `", time_col, "` contains non-finite values (Inf).")
+  }
+  non_numeric <- pair_vars[!vapply(d[pair_vars], function(v) is.numeric(v) || is.logical(v), logical(1))]
   if (length(non_numeric) > 0) {
     stop_lts("Measured variable(s) must be numeric: ", first_few(non_numeric, 20), ".")
   }
   if (anyNA(d[[id_col]])) {
     stop_lts("Unique ID column `", id_col, "` contains NA values.")
-  }
-
-  # --- the pasted wide-table names use "/" as a separator --------------------
-  for (col in c(id_col, cats)) {
-    bad <- grepl("/", as.character(d[[col]]), fixed = TRUE)
-    if (any(bad)) {
-      stop_lts("Values in `", col, "` must not contain \"/\" (e.g. ", first_few(d[[col]][bad]), ").")
-    }
   }
 
   # --- each unit belongs to exactly one combination of categories -----------

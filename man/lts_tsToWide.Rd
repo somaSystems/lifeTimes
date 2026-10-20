@@ -10,8 +10,12 @@ lts_tsToWide(.lts_variables = NULL)
 \item{.lts_variables}{user description of variables taken from "lts_input()", otherwise taken from built in default set of variables.}
 }
 \value{
-a list that includes time series data, and strings from user input that map variables in the time series data to input in lifeTimes functions. Eg. which column of dataframe is the unit of "time", which is the categorical variables, and which are the variables to compare when generating CCFs.
+a wide data frame, sorted by time
 }
 \description{
-lts_ts_to_wide
+Reshapes the input to one row per time value and one column per
+unit x variable ("<id>/<category 1>[/<category 2>]/<variable>"), sorted by
+time. This table is for inspection only: from 0.1.1 the CCFs are computed
+from each unit's own series (see `lts_wide_ts_to_ccf()`), not from this
+shared table, so units sampled at different time points do not interfere.
 }
