@@ -444,8 +444,19 @@ lts_singleton_corrAtMode <- .lts_ccfWithMetaData %>%
 lts_singleton_summ_modeMaxCorrLAG <- dplyr::left_join(lts_singleton_summ_modeMaxCorrLAG,
                                                       lts_singleton_corrAtMode, by = "theFeature")
 
-lts_singleton_mut_modeMaxCorrLAG <- dplyr::left_join(lts_singleton_unitMax,
-                                                     lts_singleton_summ_modeMaxCorrLAG, by = "theFeature")
+#per unit and pair: the lag of the largest |CCF| and the signed CCF there.
+#maxCCF / LAGatMaxCCF use the signed maximum, which is meaningless for
+#anticorrelated pairs (a strong negative peak is ignored).
+lts_singleton_unitAbsMax <- .lts_ccfWithMetaData %>%
+  dplyr::select(theLAG, theCCF, dplyr::all_of(.lts_unit_keys)) %>%
+  dplyr::group_by(!!!rlang::syms(.lts_unit_keys)) %>%
+  dplyr::slice_max(abs(theCCF), n = 1, with_ties = FALSE) %>%
+  dplyr::ungroup() %>%
+  dplyr::rename(LAGatMaxAbsCCF = theLAG, CCFatMaxAbs = theCCF)
+
+lts_singleton_mut_modeMaxCorrLAG <- lts_singleton_unitMax %>%
+  dplyr::left_join(lts_singleton_summ_modeMaxCorrLAG, by = "theFeature") %>%
+  dplyr::left_join(lts_singleton_unitAbsMax, by = .lts_unit_keys)
 
 
 # #get mean correlation across all of data set at lag with max mean correlation
