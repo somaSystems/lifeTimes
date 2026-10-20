@@ -142,7 +142,7 @@ test_that("a unit that lost many frames keeps the dataset time step", {
   d <- four_units(function(i, n) 0:(n - 1))
   lost <- (0:119)[(0:119) %% 5 %in% c(1, 3)] # 40% of p1's frames lost
   d <- d[!(d$id == "p1" & d$time %in% lost), ]
-  r <- run_lts(d, pair)
+  expect_warning(r <- run_lts(d, pair), "every 2 or more time steps")
   expect_equal(peaks(r)[2:4], c(3, -2, -2))
   # p1 equals stats::ccf(na.pass) on its series with NA at the lost frames. (With heavy
   # missingness that estimator is attenuated and its peak can move; see NEWS.)
@@ -181,15 +181,46 @@ test_that(".timeStep overrides inference", {
   d <- four_units(function(i, n) 2 * (0:(n - 1))) # every unit sampled every 2 time units
   r1 <- run_lts(d, pair)                           # inferred step 2: lags in steps of 2
   expect_equal(peaks(r1), c(3, 3, -2, -2))
-  r2 <- quiet(lts_in(.in_tsData = d, .in_time = "time", .in_compare_categorical = c("cond", "rep"),
+  expect_warning(r2 <- quiet(lts_in(.in_tsData = d, .in_time = "time", .in_compare_categorical = c("cond", "rep"),
                      .in_pairedComparisons = pair, .in_uniqueID_colname = "id", .in_lagMax = 10,
-                     .in_timeStep = 1))            # step 1: the same peaks are at lags 6, 6, -4, -4
+                     .in_timeStep = 1)), "every 2 or more time steps") # step 1: peaks at lags 6, 6, -4, -4
   expect_equal(peaks(r2), c(6, 6, -4, -4))
 })
 
-test_that("units with fewer than 3 observations give no CCF; all such units is an error", {
-  d <- rbind(four_units(function(i, n) 0:(n - 1)), unit_df("tiny", t = 0:1, X = 1:2, Y = 2:1, cond = "B", rep = "r2"))
+test_that("lags with fewer than 5 paired observations give no CCF; all-tiny data is an error", {
+  d <- rbind(four_units(function(i, n) 0:(n - 1)),
+             unit_df("tiny", t = 0:3, X = c(1, 3, 2, 4), Y = c(2, 1, 4, 3), cond = "B", rep = "r2"))
   r <- run_lts(d, pair)
-  expect_false("tiny" %in% ccf_table(r)$id)
+  expect_false("tiny" %in% ccf_table(r)$id) # 4 observations: no lag has 5 pairs
+  short <- ccf_table(run_lts(rbind(four_units(function(i, n) 0:(n - 1)),
+                     unit_df("short", t = 0:7, X = rnorm(8), Y = rnorm(8), cond = "B", rep = "r2")), pair))
+  expect_equal(range(short$theLAG[short$id == "short"]), c(-3, 3)) # 8 - |k| >= 5
   expect_error(run_lts(unit_df("one", t = 0, X = 1, Y = 1), pair), "fewer than 3 time points")
+})
+
+test_that("a unit sampled 10-20% off the time step gives a warning (it used to pass as jitter)", {
+  d <- four_units(function(i, n) if (i == 1) 330 * (0:(n - 1)) else 300 * (0:(n - 1)))
+  expect_warning(run_lts(d, pair), "more than 5% away from the time step")
+  g <- lts_time_grid(lts_input(.tsData = d, .time = "time", .compare_categorical = c("cond", "rep"),
+                               .pairedComparisons = pair, .uniqueID_colname = "id"))
+  expect_equal(g$typical_gap_steps[g$id == "p1"], 1.1)
+})
+
+test_that("merged experiments at 4 and 5 min per frame give a warning", {
+  d <- four_units(function(i, n) if (i <= 2) 240 * (0:(n - 1)) else 300 * (0:(n - 1)))
+  expect_warning(run_lts(d, pair), "more than 5% away")
+})
+
+test_that("widely different unit lengths with a default lag.max give a warning", {
+  long <- four_units(function(i, n) 0:(n - 1), n = 200)[1:400, ] # two long units
+  short <- do.call(rbind, lapply(1:12, function(i) unit_df(paste0("s", i), t = 0:9, X = rnorm(10), Y = rnorm(10),
+                                                           cond = c("A", "B")[1 + i %% 2], rep = c("r1", "r2")[1 + (i %/% 2) %% 2])))
+  expect_warning(run_lts(rbind(long, short), pair, lag_max = NULL), "Unit lengths differ widely")
+})
+
+test_that("near-duplicate time points stop step inference with advice", {
+  d <- four_units(function(i, n) 0:(n - 1))
+  d$time <- d$time + ifelse(seq_len(nrow(d)) %% 5 == 0, 1e-7, 0)
+  dup <- d[seq(5, nrow(d), 5), ]; dup$time <- dup$time + 1e-7
+  expect_error(run_lts(rbind(d, dup), pair), "near-duplicate")
 })

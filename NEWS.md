@@ -23,6 +23,10 @@ so every change that can alter a number is listed first.
   * Frames placed by rounding across a gap of two or more steps give a
     warning.
   * Units typically observed only every 2+ steps give a warning.
+  * Units whose single-step gaps are consistently more than 5% off the step
+    give a warning: a different sampling interval, not jitter.
+  * An implausibly small inferred step (near-duplicate time points) stops,
+    with advice to set `.timeStep`.
   * The new exported `lts_time_grid()` shows how every unit was placed: steps,
     status, inserted points and largest deviation.
 
@@ -30,9 +34,10 @@ so every change that can alter a number is listed first.
   `lag.max`: the `stats::ccf()` default for the *median* number of observations
   per unit. This is the same value as 0.1.0 for the bundled datasets (±16 and
   ±13). Adding one unusual unit no longer moves every unit's lag range. For
-  features compared across datasets, set `.lagMax` explicitly. Units are padded
-  with NA so every unit has the same set of lags. Units with fewer than 3
-  paired observations give no CCF.
+  features compared across datasets, set `.lagMax` explicitly. If unit
+  lengths differ by more than 4x, a warning says that the default may cut off
+  longer units' peaks. Units are padded with NA so every unit has the same set
+  of lags. Lags with fewer than 5 paired observations give no CCF value.
 
 * **No pooling across variable pairs.** Unit-level summaries
   (`lts_singleton_summ_metadata`, lag-range and `posNegDiff*` summaries,
