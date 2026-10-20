@@ -79,10 +79,13 @@ iv.     Higher level groupings for comparing objects (eg. compare objects per ce
 
 
 **Quick notes on outputs**  
-i.      Plots of calculated correlations clustered by strength at lag zero\
+i.      Plots of calculated correlations clustered by the mean correlation at each group's most frequent peak lag\
 ii.     Plots of calculated asymmetries between past and future lags, clustered by strength of asymmetry\
-iii.    Plots  representing both the strength of correlation at lag zero, and the direction of correlation\
+iii.    Plots  representing both the strength of correlation at the most frequent peak lag, and the direction (lead/lag asymmetry) of correlation\
 iv.     Calculated summary statistics of CCFs that can be used in downstream analysis (e.g to improve the performance of classification tasks)  
+
+**Lag sign**  
+For a pair `list(y = ..., x = ...)` the CCF at lag k is cor(y[t+k], x[t]), so a peak at a positive lag means `x` leads `y`. Unnamed pairs are read as (y, x).  
 
 **Detailed examples**
 ------
@@ -135,8 +138,8 @@ lts_in(.in_tsData = rain_flow  , #1. the dataset
          .in_time = c("dayOfseason"), #2. the time column
        .in_compare_categorical =  c("season", "catchmentRegion"), #3. A vector, with the names of categorical columns
        .in_plot_measured_variables = FALSE , #4. Whether to CCFs for multiple pairs of variables 
-       .in_pairedComparisons =  list(pair_1 = list(y = "rainfall_cm", 
-        x = "flow_m3s")), #5. A list of lisys, holding the pairs of variables to be compared
+       .in_pairedComparisons =  list(pair_1 = list(y = "flow_m3s", 
+        x = "rainfall_cm")), #5. positive lag = rainfall leads flow. A list of lisys, holding the pairs of variables to be compared
        .in_uniqueID_colname = "key_num", #6. The column with unique ID name for your observations
        .in_metaData = NULL) #7. Column names of any attributes you would like to append to data
 ```
@@ -149,8 +152,8 @@ I will now give a walkthrough that explains the arguments above, and how to run 
 **1:```.in_tsData = ``` A series dataframe:** Time series measurements. These should have:  
 i. at least two variables,  
 ii.  evenly spaced intervals,  
-iii. Complete sets of observations (e.g NAs, can be imputed).  
-iv. Time series of equal length.  
+iii. Missing values are allowed (pairwise deletion); time points missing from every unit are filled with NA.  
+iv. Series may differ in length and start time; each unit's CCF uses its own observations, in time order.  
 v. At least two categorical variables (e.g Treatment vs Control)
 
 TODO: lifeTimes will be compatible with orical variable, and missing observations. A helper function to impute NAs will also be included.

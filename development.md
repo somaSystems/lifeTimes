@@ -60,7 +60,7 @@ lts_in(.in_tsData = catchmentsAndRivers,
                        .in_compare_categorical = c("season","catchmentRegion"), #Categorical variables
                        .in_plot_measured_variables = FALSE,
                        .in_pairedComparisons = list(
-                         pair_1 =list(y ="rainfall_cm",x ="flow_m3s")), #pairedVarCCF
+                         pair_1 =list(y ="flow_m3s",x ="rainfall_cm")), #pairedVarCCF: positive lag = rainfall leads flow
                        .in_uniqueID_colname = "key_num",
                        .in_metaData = NULL)
 ```
