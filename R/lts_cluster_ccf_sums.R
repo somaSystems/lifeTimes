@@ -54,6 +54,12 @@ lts_cluster_ccf_summs <- function(
 mCCF_chosenLAG <- as.matrix(m_wide_lts_catGroups_summ[-1]) #make a numerical only matrix of mean correlation at lag zero, by removing first column
 rownames(mCCF_chosenLAG) <-  m_wide_lts_catGroups_summ[[1]] # add rownames to matrix (#lts_cluster_feature2)
 
+if (anyNA(mCCF_chosenLAG)) {
+  stop("Cannot cluster: some combinations of `", .lts_variables$lts_compare_by[1], "` and `",
+       .lts_variables$lts_compare_by[2], "` have no units (or no CCF). The two categorical ",
+       "variables must be fully crossed.", call. = FALSE)
+}
+
 #cluster matrix columns if dimension of columns greater than 1
 if(dim(t(mCCF_chosenLAG))[1] > 1){
 lts_hclustColumn_order_feature1 <- hclust(dist(t(mCCF_chosenLAG)))$order # get column order from clustered matrix and set this as a variable #BROKEN HERE

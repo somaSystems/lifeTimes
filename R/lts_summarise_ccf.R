@@ -402,7 +402,7 @@ lts_catGroups_summ <-
 ####UNGROUPED AND GROUPED BY CATEGORY
 
 lts_summ_perLAG <- .lts_ccfWithMetaData %>%
-  dplyr::group_by(theLAG) %>%
+  dplyr::group_by(theFeature, theLAG) %>% #per pair: grouping by lag alone pooled different pairs
   dplyr::summarise(mean_corr = mean(theCCF),
                    max_corr = max(theCCF),
                    min_corr = min(theCCF),

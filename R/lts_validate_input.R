@@ -31,6 +31,11 @@ lts_validate_input <- function(.lts_variables) {
   }
 
   # --- variable pairs -------------------------------------------------------
+  if (is.list(pairs) && length(pairs) == 2 &&
+      all(vapply(pairs, function(v) is.character(v) && length(v) == 1, logical(1)))) {
+    stop_lts("`.pairedComparisons` looks like a single pair. Wrap it in a list: ",
+             "list(pair_1 = list(y = \"", pairs[[1]], "\", x = \"", pairs[[2]], "\")).")
+  }
   if (!is.list(pairs) || length(pairs) == 0) {
     stop_lts("`.pairedComparisons` must be a non-empty list of pairs, e.g. ",
              "list(pair_1 = list(y = \"a\", x = \"b\")). See `lts_pairsMaker()`.")
@@ -100,6 +105,17 @@ lts_validate_input <- function(.lts_variables) {
              paste0("`", cats, "`", collapse = " / "), ": ", first_few(dup_ids), ". ",
              "IDs must be unique across the whole dataset (e.g. if track IDs restart per ",
              "condition, paste the condition into the ID).")
+  }
+
+  # --- metadata must describe the unit, not the time point -----------------
+  meta <- setdiff(.lts_variables$lts_metaData, c(id_col, cats))
+  if (length(meta) > 0) {
+    meta_combos <- unique(d[, c(id_col, meta), drop = FALSE])
+    varying <- meta_combos[[id_col]][duplicated(meta_combos[[id_col]])]
+    if (length(varying) > 0) {
+      stop_lts("`.metaData` columns must be constant within each unit (they are joined to every CCF ",
+               "row of the unit); they vary for: ", first_few(varying), ".")
+    }
   }
 
   # --- at most one observation per unit per time point ----------------------
