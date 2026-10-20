@@ -11,8 +11,12 @@
 #'   second is `x`. Lag sign: the CCF at lag k estimates
 #'   cor(y[t + k], x[t]), so a peak at a positive lag means `x` leads `y`.
 #' @param .plot_measured_variables logical parameter, set to TRUE if using one categorical variables and want different CCFs plotted against a single categorical variable.
-#' @param .uniqueID_colname name of colum with unique identifier
-#' @param .lagMax maximum lag in CCFs
+#' @param .uniqueID_colname name of column with a unique identifier for each unit
+#'   (e.g. cell or track). IDs must be unique across the whole dataset, not just
+#'   within a category: if track IDs restart per condition, paste the condition
+#'   into the ID.
+#' @param .lagMax maximum lag in CCFs, in time steps. If NULL, the default of
+#'   `stats::ccf()` is used.
 #' @param .clusterByPortions defaults to cluster by mean correlation at mode maximum correlated lag, otherwise clusters by "portion" that each grouping/facet of data represents as a total of category 1.
 #' @param .metaData name of columns with metaData
 #'
@@ -23,11 +27,12 @@
 
 
 lts_input <-  function(.tsData = NULL,
-                       .time = NULL,
-                       .compare_categorical = NULL, #Categorical variables
+                       .time = c("dayOfseason"),
+                       .compare_categorical = c("season","catchmentRegion"), #Categorical variables (defaults match lts_in())
                        .plot_measured_variables = FALSE,
-                       .pairedComparisons =  NULL, #pairedVarCCF
-                       .uniqueID_colname = NULL,
+                       .pairedComparisons =  list(
+                         pair_1 = list(y = "flow_m3s", x = "rainfall_cm")), #pairedVarCCF
+                       .uniqueID_colname = "key_num",
                        .lagMax = NULL, #hotfix july 27 2022
                        .clusterByPortions = FALSE, #hotfix August 2 2022
                        .metaData = NULL) {
@@ -45,6 +50,15 @@ lts_input <-  function(.tsData = NULL,
 
   .tsData <- as.data.frame(.tsData) #could remove this?
 
+  #stop early with an informative error, before anything is coerced or computed
+  lts_validate_input(list(lts_data = .tsData,
+                          lts_time = .time,
+                          lts_compare_by = .compare_categorical,
+                          lts_plot_measured_variables = .plot_measured_variables,
+                          lts_pariedComparisons = .pairedComparisons,
+                          lts_uniqueID_colname = .uniqueID_colname,
+                          lts_metaData = .metaData))
+
   .tsData[.compare_categorical ] <- lapply(   .tsData[.compare_categorical ] , as.factor) #make compare_by variables, as factors
   .tsData[.uniqueID_colname ] <- lapply(   .tsData[.uniqueID_colname ] , as.character) #make uniqueID_colname as character #hotxfix feb 20 2022, because uniqueID as numeric cause problems in summaries function
 
@@ -53,11 +67,13 @@ lts_input <-  function(.tsData = NULL,
                         lts_time = .time,
                         lts_compare_by = .compare_categorical,
                         lts_plot_measured_variables = .plot_measured_variables,
-                        lts_pariedComparisons = lts_normalise_pairs(.pairedComparisons), #canonical (y, x) order
+                        lts_pariedComparisons = .pairedComparisons,
                         lts_uniqueID_colname = .uniqueID_colname,
                         lts_lagMax = .lagMax, # hotfix july 27 2-22
                         lts_clusterByPortions = .clusterByPortions, #hotfix August 2 2022
                         lts_metaData = .metaData)
+
+  lts_variables$lts_pariedComparisons <- lts_normalise_pairs(.pairedComparisons) #canonical (y, x) order
 
   lts_inputVars <-lts_variables
 
