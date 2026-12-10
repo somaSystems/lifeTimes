@@ -1,0 +1,34 @@
+# Development log
+
+Decisions that a reader of the code cannot recover from the code alone.
+
+## 2026-12-10: 0.2 lean rewrite
+
+- **Why a rewrite, not a refactor.** The October 2026 audit found that the
+  0.1 numerical core is one `stats::ccf()` call and the rest reshapes,
+  summarises and plots for a hard-wired two-factor design, with five
+  result-changing errors. 0.1.1 fixed those errors in place; 0.2 keeps the
+  ideas (per-unit CCF, lag-range asymmetry, strength × asymmetry plane, a
+  shuffled-unit null) with a specified, tested core and no dependencies.
+- **Lag sign.** `y ~ x`, r(k) = cor(y(t + k), x(t)), k > 0 means x leads y.
+  Formula notation makes the direction explicit and readable.
+- **Default estimator is Pearson on complete pairs**, not `stats::ccf()`:
+  with missing frames `ccf()` divides by the full length and attenuates r.
+  `method = "ccf"` reproduces 0.1.x exactly for continuity.
+- **Time grid** is ported from 0.1.1 with its three rounds of review fixes
+  (one step per dataset, each unit on its own grid, warnings for every
+  rounding decision).
+- **Null is length-matched** (review round 1 of the first 0.2 build): with
+  donors of any length, a short recipient paired with a truncated or padded
+  donor has a null of a different sample size from the observed pair, so the
+  null spread of peak |r| is wrong. Donors now have grids at least as long as
+  the recipient, and only their first n points are used.
+- **min_obs** (review round 1): very short tracks give peak |r| near 1 by
+  chance and dominate means; (unit, pair) with fewer than 10 complete time
+  points are dropped with a warning.
+- **at_boundary** checks both ends (|peak_lag| == lag_max).
+- **Trend warning** (review D5): shared monotone trends make every lag
+  correlated; warn when they are common and `transform = "none"`.
+- The first 0.2 build was lost with its workspace before delivery; this build
+  re-implements it from the spec, AGENTS.md, README and the round-1 review
+  findings, with those fixes made from the start.
