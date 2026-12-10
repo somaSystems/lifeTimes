@@ -29,7 +29,9 @@ Reduces each (unit, pair) profile to features with fixed definitions
     their difference (> 0: x leads y)}
   \item{central_mean}{mean r over |k| <= max(1, floor(L / 4 + 0.5))}
   \item{n0}{complete pairs at lag 0}
-  \item{at_boundary}{|peak_lag| == L: the true peak may lie beyond lag_max}
+  \item{at_boundary}{the peak is at the outermost lag that could be the
+    peak (L, or less where outer lags have too few pairs): the true peak
+    may lie beyond it}
 }
 }
 \examples{

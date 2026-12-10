@@ -124,3 +124,60 @@ test_that("null lag_max and settings match the observed profiles", {
   n2 <- quiet(ccf_null(d, y ~ x, unit = "cell", time = "t", lag_max = 5, n_rep = 2, seed = 1, method = "ccf"))
   expect_error(ccf_compare(f, n2), "different method")
 })
+
+test_that("a unit that cannot take part does not remove its pair or stratum", {
+  d <- null_data(10)
+  d$z <- d$x + rnorm(nrow(d))
+  d$x[d$cell == "c3"][-(1:6)] <- NA # c3 is dropped from y ~ x by min_obs
+  f <- ccf_features(quiet(ccf_profiles(d, list(y ~ x, y ~ z), unit = "cell", time = "t", lag_max = 5)))
+  nul <- quiet(ccf_null(d, list(y ~ x, y ~ z), unit = "cell", time = "t", lag_max = 5, n_rep = 30, seed = 1))
+  expect_false(any(nul$cell == "c3" & nul$pair == "y ~ x"))
+  expect_false(any(nul$donor == "c3" & nul$pair == "y ~ x"))
+  expect_true(all(table(nul$rep[nul$pair == "y ~ x"]) == 9))
+  cmp <- ccf_compare(f, nul, "peak_r")
+  expect_equal(cmp$pair, c("y ~ x", "y ~ z"))
+  expect_equal(cmp$n_units, c(9L, 10L))
+})
+
+test_that("the compared unit set does not depend on n_rep or the seed", {
+  d <- null_data(12)
+  d <- d[!(d$cell == "c2" & d$t > 15), ] # c2: 16 points, usable
+  d <- d[!(d$cell == "c1" & d$t > 8), ]  # c1: 9 points, below min_obs
+  a <- quiet(ccf_null(d, y ~ x, unit = "cell", time = "t", lag_max = 3, n_rep = 3, seed = 1))
+  b <- quiet(ccf_null(d, y ~ x, unit = "cell", time = "t", lag_max = 3, n_rep = 40, seed = 9))
+  expect_setequal(unique(a$cell), unique(b$cell))
+})
+
+test_that("units with little time overlap are excluded before drawing, with a warning", {
+  d <- null_data(8)
+  d$t[d$cell == "c8"] <- d$t[d$cell == "c8"] + 45 # shares 5 time points with the others
+  expect_warning(nul <- quiet_but("share fewer than", ccf_null(d, y ~ x, unit = "cell", time = "t",
+                                                             lag_max = 3, n_rep = 5, seed = 1)),
+                 "1 \\(unit, pair\\) are left out of the null")
+  expect_false("c8" %in% c(nul$cell, nul$donor))
+})
+
+test_that("a minority of offset units triggers the time-range warning", {
+  d <- null_data(10)
+  d$t[d$cell %in% c("c1", "c2")] <- d$t[d$cell %in% c("c1", "c2")] + 25
+  expect_warning(quiet_but("different time ranges", ccf_null(d, y ~ x, unit = "cell", time = "t", lag_max = 3,
+                                                           n_rep = 10, seed = 1)), "different time ranges")
+})
+
+test_that("irregular units and sub-step offsets are handled with warnings", {
+  d <- null_data(8)
+  d$t[d$cell == "c1"] <- cumsum(c(0, rep(c(1, 1.6), length.out = 49)))
+  expect_warning(nul <- quiet_but("irregularly", ccf_null(d, y ~ x, unit = "cell", time = "t", lag_max = 3,
+                                                        n_rep = 3, seed = 1)), "irregularly sampled")
+  expect_false("c1" %in% c(nul$cell, nul$donor))
+  e <- null_data(8)
+  e$t[e$cell == "c2"] <- e$t[e$cell == "c2"] + 0.4
+  expect_warning(quiet_but("quarter step", ccf_null(e, y ~ x, unit = "cell", time = "t", lag_max = 3,
+                                                  n_rep = 3, seed = 1, time_step = 1)), "quarter step")
+})
+
+test_that("missing values in strata are an error", {
+  d <- null_data()
+  d$batch[d$cell == "c1"] <- NA
+  expect_error(quiet(ccf_null(d, y ~ x, unit = "cell", time = "t", strata = "batch")), "missing values")
+})
