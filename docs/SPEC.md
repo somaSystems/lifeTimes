@@ -90,11 +90,12 @@ For the pair `y ~ x` and lag k (in steps):
 
 - `method = "pearson"` (default): the Pearson correlation of the complete
   pairs `(y[t + k], x[t])`, i.e. `stats::cor()` on them. NA if fewer than 5
-  complete pairs or if either side has zero variance. Missing frames do not
-  attenuate it.
+  complete pairs or if either side has zero variance. Missing frames reduce
+  `n` but do not bias r towards 0.
 - `method = "ccf"`: exactly `stats::ccf(y, x, lag.max, na.action = na.pass,
-  plot = FALSE)`, the 0.1.x estimator (global means and variances, divisor n).
-  It is attenuated by missing values and at large lags.
+  plot = FALSE)`, the 0.1.x estimator. It uses each series' overall mean and
+  variance and divides by the full length, so it shrinks towards 0 at large
+  lags, and with missing values it mixes different subsets of time points.
 - `n` is the number of complete pairs at each lag, reported for both methods.
 
 **Swap symmetry.** r for `x ~ y` at lag k equals r for `y ~ x` at lag −k,

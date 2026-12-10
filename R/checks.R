@@ -6,6 +6,11 @@ lt_parse_pairs <- function(pairs, data) {
   if (missing(pairs) || is.null(pairs)) {
     stop("`pairs` is required: a formula `y ~ x`, a string \"y ~ x\", or a list of these.", call. = FALSE)
   }
+  is_old <- function(p) is.list(p) && !inherits(p, "formula") && setequal(names(p), c("x", "y"))
+  if (is_old(pairs) || (is.list(pairs) && length(pairs) && all(vapply(pairs, is_old, logical(1))))) {
+    stop("`pairs` looks like the 0.1 form list(x = ..., y = ...). Write formulas instead: `y ~ x` ",
+         "(x leads y at positive lags).", call. = FALSE)
+  }
   if (inherits(pairs, "formula") || is.character(pairs)) {
     pairs <- if (is.character(pairs) && length(pairs) > 1) as.list(pairs) else list(pairs)
   }
