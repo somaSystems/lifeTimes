@@ -1,0 +1,156 @@
+# Cross-correlation profiles (SPEC sections 4 and 5)
+
+#' Cross-correlation profiles per unit and pair
+#'
+#' For every unit and every pair `y ~ x`, places the unit on a time grid
+#' (see [ccf_grid()]) and computes r(k) = cor(y(t + k), x(t)) for
+#' k = -`lag_max`..`lag_max`. **A peak at k > 0 means x leads y.**
+#' Definitions are in `docs/SPEC.md`.
+#'
+#' @inheritParams ccf_grid
+#' @param pairs a formula `y ~ x`, a string `"y ~ x"`, or a list of these.
+#'   Each side is one numeric or logical column.
+#' @param groups columns that describe each unit (treatment, replicate, ...);
+#'   they must be constant within a unit and are carried to the output.
+#' @param lag_max the largest lag, in time steps, for the whole dataset.
+#'   `NULL` uses the `stats::ccf()` default for the median unit.
+#' @param method `"pearson"` (default): Pearson correlation of the complete
+#'   pairs at each lag, NA with fewer than 5. `"ccf"`: exactly
+#'   `stats::ccf(y, x, na.action = na.pass)`, as in lifeTimes 0.1.
+#' @param transform `"none"`, `"detrend"` (remove a least-squares line per
+#'   unit and variable) or `"diff"` (first differences on the grid).
+#' @param min_obs a (unit, pair) with fewer time points where both variables
+#'   are present is dropped, with a warning.
+#' @return a data frame of class `ccf_profiles`, one row per (unit, pair,
+#'   lag): the unit and group columns, `pair`, `y`, `x`, `lag`, `lag_time`,
+#'   `r` and `n` (complete pairs at that lag).
+#' @examples
+#' p <- ccf_profiles(rivers, flow ~ rainfall, unit = "key", time = "day",
+#'                   groups = c("catchment", "season"), lag_max = 10)
+#' head(p)
+#' @export
+ccf_profiles <- function(data, pairs, unit, time, groups = NULL, lag_max = NULL,
+                         method = c("pearson", "ccf"), transform = c("none", "detrend", "diff"),
+                         time_step = NULL, min_obs = 10) {
+  method <- match.arg(method)
+  transform <- match.arg(transform)
+  prep <- lt_prepare(data, pairs, unit, time, groups, time_step, transform, min_obs)
+  L <- lt_lag_max(lag_max, prep$n_grid)
+  out <- lt_profiles_from(prep, L, method)
+  attr(out, "lag_max") <- L
+  out
+}
+
+#' Checks, grids, transforms and min_obs, shared by profiles and the null
+#' @noRd
+lt_prepare <- function(data, pairs, unit, time, groups, time_step, transform, min_obs, quiet = FALSE) {
+  if (!is.numeric(min_obs) || length(min_obs) != 1 || !is.finite(min_obs) || min_obs < 5) {
+    stop("`min_obs` must be one number of at least 5.", call. = FALSE)
+  }
+  pr <- lt_parse_pairs(pairs, data)
+  vars <- unique(c(pr$y, pr$x))
+  chk <- lt_check_input(data, unit, time, groups, vars)
+  g <- lt_grids(data, chk, time, vars, time_step, report = !quiet)
+  raw <- lapply(g$series, `[[`, "values")
+  tr <- lapply(raw, function(m) {
+    out <- vapply(vars, function(v) lt_transform(m[, v], transform), numeric(max(0, nrow(m) - (transform == "diff"))))
+    matrix(out, ncol = length(vars), dimnames = list(NULL, vars))
+  })
+  if (transform == "none" && !quiet) lt_trend_warning(tr)
+
+  # (unit, pair) with at least min_obs time points where both are present
+  keep <- vapply(seq_len(nrow(pr)), function(j) {
+    vapply(tr, function(m) sum(!is.na(m[, pr$y[j]]) & !is.na(m[, pr$x[j]])), integer(1)) >= min_obs
+  }, logical(length(tr)))
+  keep <- matrix(keep, nrow = length(tr))
+  if (!quiet && any(!keep)) {
+    warning(sum(!keep), " of ", length(keep), " (unit, pair) combination(s) have fewer than min_obs = ", min_obs,
+            " time points with both variables present and were dropped.", call. = FALSE)
+  }
+  if (!any(keep)) stop("No (unit, pair) has at least min_obs = ", min_obs, " complete time points.", call. = FALSE)
+
+  list(pairs = pr, vars = vars, chk = chk, step = g$step, raw = raw, series = tr, keep = keep,
+       n_grid = vapply(tr, nrow, integer(1))[rowSums(keep) > 0],
+       unit = unit, groups = chk$groups, transform = transform, min_obs = min_obs, time_step = time_step)
+}
+
+#' Warn when shared trends are common and transform = "none" (internal)
+#' @noRd
+lt_trend_warning <- function(series) {
+  tr <- unlist(lapply(series, function(m) {
+    apply(m, 2, function(v) {
+      ok <- !is.na(v)
+      if (sum(ok) < 5 || stats::var(v[ok]) == 0) return(NA_real_)
+      stats::cor(v[ok], which(ok))
+    })
+  }), use.names = FALSE)
+  tr <- tr[!is.na(tr)]
+  if (length(tr) && mean(abs(tr) > 0.5) > 0.25) {
+    warning(round(100 * mean(abs(tr) > 0.5)), "% of (unit, variable) series have a strong linear trend ",
+            "(|cor with time| > 0.5). Shared trends inflate the CCF at every lag; consider ",
+            "transform = \"detrend\".", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' Compute profiles for every kept (unit, pair) (internal)
+#' @noRd
+lt_profiles_from <- function(prep, L, method) {
+  pr <- prep$pairs
+  lags <- -L:L
+  nl <- length(lags)
+  parts <- list()
+  for (i in seq_along(prep$series)) {
+    m <- prep$series[[i]]
+    for (j in seq_len(nrow(pr))) {
+      if (!prep$keep[i, j]) next
+      cc <- lt_ccf_pair(m[, pr$y[j]], m[, pr$x[j]], L, method)
+      parts[[length(parts) + 1]] <- list(i = i, j = j, r = cc$r, n = cc$n)
+    }
+  }
+  ui <- vapply(parts, `[[`, integer(1), "i")
+  pj <- vapply(parts, `[[`, integer(1), "j")
+  out <- prep$chk$units[rep(ui, each = nl), , drop = FALSE]
+  out$pair <- pr$pair[rep(pj, each = nl)]
+  out$y <- pr$y[rep(pj, each = nl)]
+  out$x <- pr$x[rep(pj, each = nl)]
+  out$lag <- rep(lags, length(parts))
+  out$lag_time <- out$lag * prep$step
+  out$r <- unlist(lapply(parts, `[[`, "r"), use.names = FALSE)
+  out$n <- unlist(lapply(parts, `[[`, "n"), use.names = FALSE)
+  rownames(out) <- NULL
+  class(out) <- c("ccf_profiles", "data.frame")
+  attr(out, "unit") <- prep$unit
+  attr(out, "groups") <- prep$groups
+  attr(out, "step") <- prep$step
+  attr(out, "lag_max") <- L
+  attr(out, "method") <- method
+  attr(out, "transform") <- prep$transform
+  attr(out, "min_obs") <- prep$min_obs
+  out
+}
+
+#' @export
+print.ccf_profiles <- function(x, ...) {
+  a <- attributes(x)
+  cat("<ccf_profiles> ", length(unique(lt_key(x, a$unit))), " unit(s), ", length(unique(x$pair)),
+      " pair(s), lags -", a$lag_max, "..", a$lag_max, " (step ", signif(a$step, 6), "), method = ",
+      a$method, ", transform = ", a$transform, "\n", sep = "")
+  print(utils::head(as.data.frame(x), 6), ...)
+  if (nrow(x) > 6) cat("... ", nrow(x) - 6, " more rows\n", sep = "")
+  invisible(x)
+}
+
+#' @export
+`[.ccf_profiles` <- function(x, ...) {
+  keep <- attributes(x)[c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs")]
+  out <- NextMethod()
+  core <- c(keep$unit, "pair", "y", "x", "lag", "r", "n")
+  if (is.data.frame(out) && all(core %in% names(out))) {
+    attributes(out)[names(keep)] <- keep
+    class(out) <- c("ccf_profiles", "data.frame")
+  } else if (is.data.frame(out)) {
+    class(out) <- "data.frame"
+  }
+  out
+}
