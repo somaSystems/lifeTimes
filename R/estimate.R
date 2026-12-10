@@ -36,7 +36,7 @@ lt_lag_index <- function(n, k) {
 #'
 #' y and x are on the same grid (same length). Returns list(r, n).
 #' @noRd
-lt_ccf_pair <- function(y, x, L, method) {
+lt_ccf_pair <- function(y, x, L, method, min_pairs = 5) {
   n_t <- length(y)
   lags <- -L:L
   r <- rep(NA_real_, length(lags))
@@ -47,7 +47,7 @@ lt_ccf_pair <- function(y, x, L, method) {
     ix <- lt_lag_index(n_t, lags[i])
     ok <- ny[ix$y] & nx[ix$x]
     n[i] <- sum(ok)
-    if (method == "pearson" && n[i] >= 5) {
+    if (method == "pearson" && n[i] >= min_pairs) {
       yy <- y[ix$y][ok]
       xx <- x[ix$x][ok]
       if (max(yy) == min(yy) || max(xx) == min(xx)) next # zero variance
@@ -81,11 +81,12 @@ lt_stats_ccf <- function(y, x, L) {
 
 #' Default and checked lag_max (internal)
 #' @noRd
-lt_lag_max <- function(lag_max, n_grid) {
+lt_lag_max <- function(lag_max, n_grid, min_obs = 5) {
   n_grid <- n_grid[n_grid > 0]
   if (is.null(lag_max)) {
     n_med <- stats::median(n_grid)
-    lag_max <- max(1L, as.integer(floor(10 * log10(n_med / 2))))
+    # stats::ccf default for the median unit, capped at a quarter of its length
+    lag_max <- max(1L, as.integer(min(floor(10 * log10(n_med / 2)), floor(n_med / 4))))
     if (max(n_grid) > 4 * min(n_grid)) {
       warning("Unit grid lengths differ by more than 4x (", min(n_grid), " to ", max(n_grid),
               " time points); the default lag_max (", lag_max, ", from the median unit) may be shorter ",
@@ -98,10 +99,10 @@ lt_lag_max <- function(lag_max, n_grid) {
     }
     lag_max <- as.integer(lag_max)
   }
-  short <- sum(lag_max >= n_grid - 5)
+  short <- sum(lag_max > n_grid - min_obs)
   if (short > 0) {
-    warning(short, " unit(s) have grids too short for lag_max = ", lag_max, " (fewer than 5 pairs at the ",
-            "outer lags): r is NA there. ", "Consider a smaller `lag_max` or a larger `min_obs`.", call. = FALSE)
+    warning(short, " unit(s) have grids too short for lag_max = ", lag_max, " (fewer than min_obs = ", min_obs,
+            " pairs at the outer lags): r is NA there. Consider a smaller `lag_max`.", call. = FALSE)
   }
   lag_max
 }

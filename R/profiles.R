@@ -15,12 +15,14 @@
 #' @param lag_max the largest lag, in time steps, for the whole dataset.
 #'   `NULL` uses the `stats::ccf()` default for the median unit.
 #' @param method `"pearson"` (default): Pearson correlation of the complete
-#'   pairs at each lag, NA with fewer than 5. `"ccf"`: exactly
+#'   pairs at each lag, NA with fewer than `min_obs`. `"ccf"`: exactly
 #'   `stats::ccf(y, x, na.action = na.pass)`, as in lifeTimes 0.1.
 #' @param transform `"none"`, `"detrend"` (remove a least-squares line per
 #'   unit and variable) or `"diff"` (first differences on the grid).
 #' @param min_obs a (unit, pair) with fewer time points where both variables
-#'   are present is dropped, with a warning.
+#'   are present is dropped, with a warning. Also the minimum number of
+#'   complete pairs for a lag to have a Pearson r, and to be eligible as the
+#'   peak in [ccf_features()].
 #' @return a data frame of class `ccf_profiles`, one row per (unit, pair,
 #'   lag): the unit and group columns, `pair`, `y`, `x`, `lag`, `lag_time`,
 #'   `r` and `n` (complete pairs at that lag).
@@ -35,7 +37,7 @@ ccf_profiles <- function(data, pairs, unit, time, groups = NULL, lag_max = NULL,
   method <- match.arg(method)
   transform <- match.arg(transform)
   prep <- lt_prepare(data, pairs, unit, time, groups, time_step, transform, min_obs)
-  L <- lt_lag_max(lag_max, prep$n_grid)
+  L <- lt_lag_max(lag_max, prep$n_grid, prep$min_obs)
   out <- lt_profiles_from(prep, L, method)
   attr(out, "lag_max") <- L
   out
@@ -104,7 +106,7 @@ lt_profiles_from <- function(prep, L, method) {
     m <- prep$series[[i]]
     for (j in seq_len(nrow(pr))) {
       if (!prep$keep[i, j]) next
-      cc <- lt_ccf_pair(m[, pr$y[j]], m[, pr$x[j]], L, method)
+      cc <- lt_ccf_pair(m[, pr$y[j]], m[, pr$x[j]], L, method, prep$min_obs)
       parts[[length(parts) + 1]] <- list(i = i, j = j, r = cc$r, n = cc$n)
     }
   }
@@ -127,6 +129,7 @@ lt_profiles_from <- function(prep, L, method) {
   attr(out, "method") <- method
   attr(out, "transform") <- prep$transform
   attr(out, "min_obs") <- prep$min_obs
+  attr(out, "time_step") <- prep$time_step
   out
 }
 
@@ -143,7 +146,8 @@ print.ccf_profiles <- function(x, ...) {
 
 #' @export
 `[.ccf_profiles` <- function(x, ...) {
-  keep <- attributes(x)[c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs")]
+  keep <- attributes(x)[c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs", "time_step")]
+  keep <- keep[!vapply(keep, is.null, logical(1))]
   out <- NextMethod()
   core <- c(keep$unit, "pair", "y", "x", "lag", "r", "n")
   if (is.data.frame(out) && all(core %in% names(out))) {

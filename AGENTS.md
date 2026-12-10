@@ -12,7 +12,7 @@ lifeTimes computes cross-correlation profiles and features for paired biological
 6. **No pooling.** Profiles and features are per (unit, pair). Nothing averages across pairs or across units unless the user asks.
 7. **Estimators.** `method = "ccf"` equals `stats::ccf(na.action = na.pass)`. `method = "pearson"` equals `stats::cor()` on the complete pairs at each lag.
 8. **Peak.** The largest |r|, with sign kept, and deterministic ties.
-9. **Null.** No unit is paired with itself. The stratum structure is respected. A seed reproduces results and restores the caller's RNG state.
+9. **Null.** x is permuted among units within strata by uniform permutations (identity allowed), so the test is exact for exchangeable units. Pairs are aligned on real time. A seed reproduces results and restores the caller's RNG state.
 
 ## Required verification for any change under `R/`
 

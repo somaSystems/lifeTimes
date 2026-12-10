@@ -89,8 +89,8 @@ For the pair `y ~ x` and lag k (in steps):
 **r(k) = cor(y(t + k), x(t)). A peak at k > 0 means x leads y.**
 
 - `method = "pearson"` (default): the Pearson correlation of the complete
-  pairs `(y[t + k], x[t])`, i.e. `stats::cor()` on them. NA if fewer than 5
-  complete pairs or if either side has zero variance. Missing frames reduce
+  pairs `(y[t + k], x[t])`, i.e. `stats::cor()` on them. NA if fewer than
+  `min_obs` complete pairs or if either side has zero variance. Missing frames reduce
   `n` but do not bias r towards 0.
 - `method = "ccf"`: exactly `stats::ccf(y, x, lag.max, na.action = na.pass,
   plot = FALSE)`, the 0.1.x estimator. It uses each series' overall mean and
@@ -102,14 +102,18 @@ For the pair `y ~ x` and lag k (in steps):
 exactly, for both methods.
 
 **lag_max.** One value for the whole dataset, so that profiles are comparable.
-Default: `floor(10 * log10(n_med / 2))` with `n_med` the median grid length
-(the `stats::ccf` default for the median unit), at least 1. If grid lengths
+Default: `min(floor(10 * log10(n_med / 2)), floor(n_med / 4))` with `n_med`
+the median grid length: the `stats::ccf` default for the median unit, capped
+at a quarter of its length, at least 1. If grid lengths
 differ by more than 4x, a warning says that long units' peaks may lie beyond
-`lag_max`. If `lag_max` is at least `n_grid - 5` for some units, a warning says
-how many units will have NA at the outer lags.
+`lag_max`. If `lag_max > n_grid - min_obs` for some units, a warning says how
+many units will have NA at the outer lags.
 
 **min_obs.** A (unit, pair) with fewer than `min_obs` time points where both
 variables are present is dropped, with a warning giving the count. Default 10.
+It is also the minimum number of complete pairs for a lag to have a Pearson
+r, and for a lag to be eligible as the peak (both methods): otherwise peaks
+drift to outer lags, where few pairs make |r| large by chance.
 
 ## 5. Profiles
 
@@ -130,13 +134,14 @@ columns, group columns, `pair`, `y`, `x`:
 | Feature | Definition |
 |---|---|
 | `r0` | r at lag 0 |
-| `peak_lag` | lag of the largest \|r\| among non-missing r |
+| `peak_lag` | lag of the largest \|r\| among lags with non-missing r and `n >= min_obs` |
 | `peak_r` | r at `peak_lag`, sign kept |
 | `peak_time` | `peak_lag` × step |
+| `peak_n` | complete pairs at `peak_lag` |
 | `pos_mean` | mean of non-missing r at lags 1..L |
 | `neg_mean` | mean of non-missing r at lags −L..−1 |
 | `asym` | `pos_mean − neg_mean` (> 0: x leads y) |
-| `central_mean` | mean of non-missing r at \|k\| ≤ max(1, round(L / 4)) |
+| `central_mean` | mean of non-missing r at \|k\| ≤ max(1, floor(L / 4 + 0.5)) |
 | `n0` | complete pairs at lag 0 |
 | `at_boundary` | `abs(peak_lag) == L`: the true peak may lie beyond `lag_max` |
 
@@ -149,22 +154,38 @@ and `at_boundary = NA`.
 `ccf_null(data, pairs, unit, time, groups = NULL, strata = groups, n_rep = 100,
 seed = NULL, ...)` takes the same arguments as `ccf_profiles()` (`...` passes
 `lag_max`, `method`, `transform`, `time_step`, `min_obs`) and returns the
-features of shuffled pairs with extra columns `rep` and `donor`.
+features of permuted pairs with extra columns `rep`, `donor`, `self` and
+`n_overlap`.
 
-- In each replicate, each unit's y is paired with the x of a **donor**: a
-  different unit drawn at random from the same stratum (the combination of
-  `strata` columns). **No unit is paired with itself.**
-- **Length matching.** Donors are drawn from units in the stratum whose grid
-  is at least as long as the recipient's, and the donor's x is taken from its
-  first `n` grid points, where `n` is the recipient's grid length. Null pairs
-  therefore have the same number of time points as the observed pair. If no
-  such donor exists, the longest other unit is used, both series are cut to
-  the shorter length, the row has `length_matched = FALSE`, and a warning
-  gives the count.
-- A unit that is alone in its stratum has no null and is dropped with a
-  warning.
+- **Permutation within strata.** In each replicate, the x series are
+  permuted among the units of each stratum (the combination of `strata`
+  columns) by a uniformly random permutation; each unit's y is paired with
+  the x it received. The identity is one of the permutations, so a unit can
+  keep its own x (`self = TRUE`). This makes the observed pairing exchangeable
+  with the replicates: for units that are exchangeable within strata,
+  `ccf_compare()` is an exact test. (A null that forbids self-pairing, or
+  draws donors independently per unit, is not: its replicates vary less than
+  the observed statistic, and with strata of 2 it has no variance at all.)
+- **Aligned on real time.** Each unit's grid starts at its own first time
+  point, placed on a shared time axis (`round((t0 - min(t0)) / step)`). y of
+  unit i at time t is paired with x of the donor at the same time t, using
+  only the time range the two share (`n_overlap`). A shared stimulus or drift
+  is therefore kept in the null. Transforms are applied to the overlap.
+- A pairing with fewer than `min_obs` shared complete time points is left
+  out, with a warning giving the count.
+- **Exactness needs a common time range.** Observed pairs use a unit's whole
+  series; permuted pairs use the overlap. When units cover different time
+  ranges and a shared signal changes over time, the two are not exchangeable
+  and p-values can be too small (40% rejection at alpha 0.05 in a simulation
+  with a shared AR(0.9) driver and starts offset by up to half the track).
+  A warning is given when permuted pairs share a median of less than 95% of a
+  unit's time points; the remedy is to crop to a common window or align time.
+- A unit alone in its stratum has no null (warning). Strata of 2 to 4 units
+  give a warning: their null has few distinct permutations, so p-values
+  cannot be small.
 - `lag_max` is fixed from the observed data, so null and observed profiles
-  share lags.
+  share lags. Grid, trend and `min_obs` warnings are shown, as for
+  `ccf_profiles()`.
 - **Seed.** `seed` makes results reproducible and restores the caller's RNG
   state afterwards.
 
@@ -173,9 +194,11 @@ alternative = "two.sided")` summarises observed and null features per (`by`
 columns, pair): `observed` = stat over units, the null distribution of the
 same stat per replicate, `null_mean`, `null_sd`, `z`, and
 `p = (1 + #{null at least as extreme}) / (1 + n_rep)`. "Two-sided" measures
-extremeness as the distance from the null mean. Only units present in both
-the observed and the null features are used, so both sides average over the
-same units.
+extremeness as the distance from the null mean. `z` is NA when the null SD is
+0. Only units present in the observed features and in every null replicate
+are used (a warning gives the number left out), so all summaries are over
+the same units. A mismatch in `lag_max`, `method`, `transform`, `min_obs` or
+the time step between `features` and `null` is an error.
 
 ## 8. Data
 

@@ -79,3 +79,25 @@ test_that("features are per (unit, pair), never pooled across pairs (invariant 6
   expect_equal(nrow(f), 6)
   expect_equal(f$peak_r[f$pair == "y ~ z"], -f$peak_r[f$pair == "y ~ x"], tolerance = 1e-12)
 })
+
+test_that("only lags with at least min_obs pairs can be the peak; peak_n reports pairs", {
+  p <- fake_profiles(c(0.95, 0.1, 0.4, 0.2, 0.1), 2)
+  p$n <- c(6L, 30L, 30L, 30L, 6L)
+  attr(p, "min_obs") <- 10
+  f <- ccf_features(p)
+  expect_equal(f$peak_lag, 0L)
+  expect_equal(f$peak_n, 30L)
+  attr(p, "min_obs") <- 5
+  expect_equal(ccf_features(p)$peak_lag, -2L)
+  expect_equal(ccf_features(p)$peak_n, 6L)
+})
+
+test_that("short white-noise tracks do not pile peaks at the boundary", {
+  set.seed(8)
+  d <- data.frame(cell = rep(1:400, each = 20), t = rep(1:20, 400), x = rnorm(8000), y = rnorm(8000))
+  p <- quiet(ccf_profiles(d, y ~ x, unit = "cell", time = "t"))
+  expect_equal(attr(p, "lag_max"), 5L) # capped at n / 4
+  f <- ccf_features(p)
+  expect_lt(mean(f$at_boundary), 2 * 2 / 11) # 2 of 11 lags; was ~2x that before
+  expect_true(all(f$peak_n >= 10))
+})
