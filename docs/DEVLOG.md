@@ -13,7 +13,9 @@ Decisions that a reader of the code cannot recover from the code alone.
 - **Lag sign.** `y ~ x`, r(k) = cor(y(t + k), x(t)), k > 0 means x leads y.
   Formula notation makes the direction explicit and readable.
 - **Default estimator is Pearson on complete pairs**, not `stats::ccf()`:
-  with missing frames `ccf()` divides by the full length and attenuates r.
+  `ccf()` uses each series' overall mean and variance and divides by the full
+  length, so r shrinks towards 0 at large lags (by about (n - |k|) / n), and
+  with missing frames its numerator and denominator use different time points.
   `method = "ccf"` reproduces 0.1.x exactly for continuity.
 - **Time grid** is ported from 0.1.1 with its three rounds of review fixes
   (one step per dataset, each unit on its own grid, warnings for every
