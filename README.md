@@ -98,6 +98,7 @@ The full definitions are in [`docs/SPEC.md`](docs/SPEC.md).
 - Pairs are aligned on real time and use the time range the two units share, so a shared stimulus or drift stays in the null. For an exact test, crop the data to a time window that all units cover (you get a warning otherwise).
 - Strata of fewer than 5 units give a warning: their p-values cannot be small.
 - `seed` makes it reproducible and leaves your random number state as it was.
+- Speed: about 3 s for profiles and 5 s per null replicate for 3,000 tracks of 200 frames with two pairs, so `n_rep = 100` takes several minutes.
 
 ## Development
 

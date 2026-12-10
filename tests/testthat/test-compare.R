@@ -21,7 +21,8 @@ test_that("ccf_compare computes observed, null summaries and p by hand", {
   expect_equal(out$p, (1 + sum(nd >= out$observed)) / 5)
   expect_equal(out$n_rep, 4L)
   two <- ccf_compare(x$f, x$nul, "peak_r")
-  expect_equal(two$p, (1 + sum(abs(nd - mean(nd)) >= abs(out$observed - mean(nd)))) / 5)
+  mc <- mean(c(out$observed, nd)) # centre includes the observed
+  expect_equal(two$p, (1 + sum(abs(nd - mc) >= abs(out$observed - mc))) / 5)
   by_g <- ccf_compare(x$f, x$nul, "peak_r", by = "g", alternative = "less")
   expect_equal(by_g$observed[by_g$g == "q"], 0.5)
   expect_equal(by_g$p[by_g$g == "q"], (1 + sum(c(0.2, 0.6, 0.1, 0.5) <= 0.5)) / 5)
@@ -77,4 +78,13 @@ test_that("z is NA when the null has no spread", {
   out <- ccf_compare(x$f, x$nul, "peak_r")
   expect_true(is.na(out$z))
   expect_equal(out$p, 1 / 5)
+})
+
+test_that("two-sided p centres on the observed and the replicates together", {
+  f <- data.frame(u = "a", pair = "y ~ x", peak_r = 1)
+  attr(f, "unit") <- "u"
+  nul <- data.frame(u = "a", pair = "y ~ x", peak_r = c(0, 0.5, 0.5, 0.95), rep = 1:4)
+  attr(nul, "unit") <- "u"
+  # centre (1 + 0 + 0.5 + 0.5 + 0.95) / 5 = 0.59: |0 - 0.59| >= |1 - 0.59|, one replicate as extreme
+  expect_equal(ccf_compare(f, nul, "peak_r")$p, 2 / 5)
 })
