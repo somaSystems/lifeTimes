@@ -50,7 +50,12 @@ lt_ccf_pair <- function(y, x, L, method) {
     if (method == "pearson" && n[i] >= 5) {
       yy <- y[ix$y][ok]
       xx <- x[ix$x][ok]
-      if (stats::var(yy) > 0 && stats::var(xx) > 0) r[i] <- stats::cor(yy, xx)
+      if (max(yy) == min(yy) || max(xx) == min(xx)) next # zero variance
+      yy <- yy - sum(yy) / n[i]
+      xx <- xx - sum(xx) / n[i]
+      syy <- sum(yy * yy)
+      sxx <- sum(xx * xx)
+      r[i] <- sum(yy * xx) / sqrt(syy * sxx)
     }
   }
   if (method == "ccf") r <- lt_stats_ccf(y, x, L)
