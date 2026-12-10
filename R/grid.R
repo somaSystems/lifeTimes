@@ -93,7 +93,7 @@ lt_unit_series <- function(v, tt, step) {
   v <- v[ord, , drop = FALSE]
   tt <- tt[ord]
   out <- list(values = v, status = "single", inserted = 0L, max_dev = 0, max_k = 1L, median_k = 1,
-              step_ratio = NA_real_, n_obs = length(tt), n_grid = length(tt))
+              step_ratio = NA_real_, n_obs = length(tt), n_grid = length(tt), t0 = if (length(tt)) tt[1] else NA_real_)
   if (length(tt) < 2 || is.na(step)) return(out)
 
   ratio <- diff(tt) / step

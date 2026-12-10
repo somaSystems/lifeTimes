@@ -16,7 +16,9 @@ ccf_compare(
 \arguments{
 \item{features}{output of [ccf_features()]}
 
-\item{null}{output of [ccf_null()] with the same data and settings}
+\item{null}{output of [ccf_null()] with the same data and settings (a
+mismatch in `lag_max`, `method`, `transform`, `min_obs` or time step is
+an error)}
 
 \item{feature}{the feature to compare, e.g. `"peak_r"`, `"r0"`, `"asym"`}
 
@@ -36,8 +38,10 @@ one row per (`by`, pair): `n_units`, `observed`, `null_mean`,
 \description{
 For each pair (and each combination of the `by` columns), computes a
 summary of a feature over units (`stat`, default the mean), and the same
-summary in each null replicate. Only units present in both `features` and
-`null` are used, so both sides summarise the same units.
+summary in each null replicate. Only units present in `features` and in
+every replicate of `null` are used, so all summaries are over the same
+units. With [ccf_null()]'s permutations, the p-value is exact for units
+that are exchangeable within strata.
 }
 \examples{
 p <- ccf_profiles(rivers, flow ~ rainfall, unit = "key", time = "day",

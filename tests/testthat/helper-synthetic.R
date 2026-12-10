@@ -26,3 +26,10 @@ brute_r <- function(y, x, k, min_pairs = 5) {
 }
 
 quiet <- function(expr) suppressMessages(suppressWarnings(expr))
+
+# keep only warnings matching `pattern` (to test one warning among several)
+quiet_but <- function(pattern, expr) {
+  withCallingHandlers(suppressMessages(expr), warning = function(w) {
+    if (!grepl(pattern, conditionMessage(w))) invokeRestart("muffleWarning")
+  })
+}
