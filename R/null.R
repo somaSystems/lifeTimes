@@ -46,6 +46,7 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
   if (!is.null(strata)) {
     absent <- setdiff(strata, names(data))
     if (length(absent)) stop("`strata` column(s) not found: ", paste(absent, collapse = ", "), call. = FALSE)
+    for (s in strata) if (anyNA(data[[s]])) stop("Strata column `", s, "` has missing values.", call. = FALSE)
   }
   # same checks, grid and lag_max as ccf_profiles(); warnings shown, messages not
   prep <- suppressMessages(lt_prepare(data, pairs, unit, time, unique(c(groups, strata)), args$time_step,
@@ -53,19 +54,58 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
   L <- suppressWarnings(lt_lag_max(args$lag_max, prep$n_grid, min_obs))
   g <- suppressMessages(suppressWarnings(lt_grids(data, prep$chk, time, prep$vars, args$time_step)))
   t0 <- vapply(g$series, `[[`, numeric(1), "t0")
-  start <- round((t0 - min(t0)) / prep$step) # grid start of each unit on a shared time axis
+  off <- (t0 - min(t0)) / prep$step
+  start <- round(off) # grid start of each unit on a shared time axis
+  if (any(abs(off - start) > 0.25)) {
+    warning(sum(abs(off - start) > 0.25), " unit(s) start more than a quarter step off the shared time grid; ",
+            "their start was rounded to the nearest step for the null's time alignment.", call. = FALSE)
+  }
   len <- vapply(prep$raw, nrow, integer(1))
+  irregular <- vapply(g$series, `[[`, character(1), "status") == "irregular"
+  if (any(irregular)) {
+    warning(sum(irregular), " irregularly sampled unit(s) are left out of the null: they cannot be aligned ",
+            "on real time. See ccf_grid().", call. = FALSE)
+  }
 
   units <- prep$chk$units
   stratum <- if (is.null(strata) || !length(strata)) rep("all", nrow(units)) else lt_key(units, strata)
   pr <- prep$pairs
-  size <- table(stratum)[stratum]
+  size <- table(stratum[!irregular])[stratum]
+  size[is.na(size) | irregular] <- 0
   if (any(size == 1)) warning(sum(size == 1), " unit(s) are alone in their stratum and have no null.", call. = FALSE)
   if (any(size > 1 & size < 5)) {
     warning(sum(size > 1 & size < 5), " unit(s) are in strata of 2 to 4 units: their null has few distinct ",
             "permutations, so p-values cannot be small. Consider coarser strata.", call. = FALSE)
   }
-  by_s <- split(which(size > 1), stratum[size > 1])
+
+  # Eligible units per (stratum, pair), fixed before any draw: kept for the pair
+  # by min_obs, regularly sampled, and sharing at least min_obs time points with
+  # every other eligible unit of the stratum (greedy removal of the worst unit).
+  pools <- list()
+  n_excl <- 0L
+  for (st in unique(stratum)) {
+    s0 <- which(stratum == st & !irregular)
+    for (j in seq_len(nrow(pr))) {
+      s <- s0[prep$keep[s0, j]]
+      if (length(s) >= 2) {
+        short <- outer(start[s] + len[s], start[s] + len[s], pmin) - outer(start[s], start[s], pmax) < min_obs
+        repeat {
+          bad <- rowSums(short)
+          if (all(bad == 0) || length(bad) < 2) break
+          w <- which.max(bad)
+          s <- s[-w]
+          short <- short[-w, -w, drop = FALSE]
+        }
+      }
+      n_excl <- n_excl + (sum(prep$keep[s0, j]) - length(s)) * (length(s) >= 2)
+      if (length(s) >= 2) pools[[length(pools) + 1]] <- list(s = s, j = j)
+    }
+  }
+  if (n_excl > 0) {
+    warning(n_excl, " (unit, pair) are left out of the null because they share fewer than min_obs = ", min_obs,
+            " time points with other units of their stratum.", call. = FALSE)
+  }
+  if (!length(pools)) stop("No null pairs could be formed: no stratum has two usable units.", call. = FALSE)
 
   if (!is.null(seed)) {
     had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
@@ -75,45 +115,35 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
     set.seed(seed)
   }
 
+  lags <- -L:L
   rows <- list()
-  n_fail <- 0L
-  n_try <- 0L
+  n_na <- 0L
   for (rp in seq_len(n_rep)) {
-    for (s in by_s) {
-      donor <- if (length(s) > 1) s[sample.int(length(s))] else s
+    for (pl in pools) {
+      s <- pl$s
+      j <- pl$j
+      donor <- s[sample.int(length(s))]
       for (k in seq_along(s)) {
         i <- s[k]
         d <- donor[k]
         lo <- max(start[i], start[d])
         hi <- min(start[i] + len[i], start[d] + len[d]) - 1
-        if (hi - lo + 1 < min_obs) {
-          n_fail <- n_fail + nrow(pr)
-          n_try <- n_try + nrow(pr)
-          next
-        }
-        yi <- prep$raw[[i]][(lo - start[i] + 1):(hi - start[i] + 1), , drop = FALSE]
-        xd <- prep$raw[[d]][(lo - start[d] + 1):(hi - start[d] + 1), , drop = FALSE]
-        for (j in seq_len(nrow(pr))) {
-          if (!prep$keep[i, j]) next
-          n_try <- n_try + 1L
-          y <- lt_transform(yi[, pr$y[j]], transform)
-          x <- lt_transform(xd[, pr$x[j]], transform)
-          if (sum(!is.na(y) & !is.na(x)) < min_obs) {
-            n_fail <- n_fail + 1L
-            next
-          }
+        y <- lt_transform(prep$raw[[i]][(lo - start[i] + 1):(hi - start[i] + 1), pr$y[j]], transform)
+        x <- lt_transform(prep$raw[[d]][(lo - start[d] + 1):(hi - start[d] + 1), pr$x[j]], transform)
+        if (sum(!is.na(y) & !is.na(x)) >= min_obs) {
           cc <- lt_ccf_pair(y, x, L, method, min_obs)
-          rows[[length(rows) + 1]] <- list(i = i, j = j, d = d, rep = rp, nov = as.integer(hi - lo + 1),
-                                           r = cc$r, n = cc$n)
+        } else { # too few complete points (missing values): kept as an NA row
+          cc <- list(r = rep(NA_real_, length(lags)), n = integer(length(lags)))
+          n_na <- n_na + 1L
         }
+        rows[[length(rows) + 1]] <- list(i = i, j = j, d = d, rep = rp, nov = as.integer(hi - lo + 1),
+                                         r = cc$r, n = cc$n)
       }
     }
   }
-  if (!length(rows)) stop("No null pairs could be formed (do units share a time range?).", call. = FALSE)
-  if (n_fail > 0) {
-    warning(n_fail, " of ", n_try, " permuted pairing(s) shared fewer than min_obs = ", min_obs,
-            " complete time points and were left out; units cover different time ranges. ",
-            "ccf_compare() uses only units present in every replicate.", call. = FALSE)
+  if (n_na > 0) {
+    warning(n_na, " of ", length(rows), " permuted pairing(s) had fewer than min_obs = ", min_obs,
+            " complete time points (missing values) and have NA features.", call. = FALSE)
   }
   R <- do.call(rbind, lapply(rows, `[[`, "r"))
   N <- do.call(rbind, lapply(rows, `[[`, "n"))
@@ -121,13 +151,13 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
   pj <- vapply(rows, `[[`, integer(1), "j")
   di <- vapply(rows, `[[`, integer(1), "d")
   nov <- vapply(rows, `[[`, integer(1), "nov")
-  ratio <- stats::median(nov[ui != di] / len[ui[ui != di]])
-  if (any(ui != di) && ratio < 0.95) {
-    warning("Units cover different time ranges: permuted pairs share a median of ", round(100 * ratio),
-            "% of a unit's time points, while observed pairs use all of them. If a shared signal varies over ",
-            "time, the null is then not exchangeable with the observed pairing and p-values can be too ",
-            "small. Crop the data to a time window that all units cover, or align time (e.g. time since ",
-            "stimulus).", call. = FALSE)
+  short <- (nov / len[ui] < 0.95)[ui != di]
+  if (length(short) && mean(short) > 0.05) {
+    warning("Units cover different time ranges: ", round(100 * mean(short)), "% of permuted pairs share less ",
+            "than 95% of the recipient's time points, while observed pairs use all of them. If a shared signal ",
+            "varies over time, the null is then not exchangeable with the observed pairing and p-values can ",
+            "be too small. Crop the data to a time window that all units cover, or align time (e.g. time ",
+            "since stimulus).", call. = FALSE)
   }
   meta <- units[ui, , drop = FALSE]
   meta$pair <- pr$pair[pj]
@@ -209,19 +239,20 @@ ccf_compare <- function(features, null, feature = "peak_r", by = NULL, stat = me
     warning(dropped, " (unit, pair) are left out because they are missing from the null in at least one ",
             "replicate, or from `features`.", call. = FALSE)
   }
+  gcols <- c(by, "pair")
+  template <- features[!duplicated(lt_key(features, gcols)), gcols, drop = FALSE] # every group gets a row
   features <- features[fk %in% both, , drop = FALSE]
   null <- null[nk %in% both, , drop = FALSE]
-  if (!nrow(features)) stop("No (unit, pair) is in both `features` and `null`.", call. = FALSE)
   s <- function(v) {
     v <- v[!is.na(v)]
     if (!length(v)) return(NA_real_)
     as.numeric(stat(v))[1]
   }
-  gcols <- c(by, "pair")
   fg <- lt_key(features, gcols)
   ng <- lt_key(null, gcols)
-  levs <- unique(fg)
-  res <- lapply(levs, function(g) {
+  levs <- lt_key(template, gcols)
+  res <- lapply(seq_along(levs), function(k) {
+    g <- levs[k]
     fo <- features[fg == g, , drop = FALSE]
     nu <- null[ng == g, , drop = FALSE]
     obs <- s(fo[[feature]])
@@ -230,11 +261,14 @@ ccf_compare <- function(features, null, feature = "peak_r", by = NULL, stat = me
     m <- if (length(nd)) mean(nd) else NA_real_
     sdv <- if (length(nd) > 1) stats::sd(nd) else NA_real_
     ext <- switch(alternative,
-      two.sided = abs(nd - m) >= abs(obs - m) - 1e-12 * abs(obs - m),
+      two.sided = { # centred on all n_rep + 1 values, so the observed is treated like a replicate
+        mc <- mean(c(obs, nd))
+        abs(nd - mc) >= abs(obs - mc) - 1e-12 * abs(obs - mc)
+      },
       greater = nd >= obs,
       less = nd <= obs
     )
-    out <- fo[1, gcols, drop = FALSE]
+    out <- template[k, gcols, drop = FALSE]
     out$feature <- feature
     out$n_units <- sum(!is.na(fo[[feature]]))
     out$observed <- obs
@@ -243,6 +277,7 @@ ccf_compare <- function(features, null, feature = "peak_r", by = NULL, stat = me
     out$z <- if (!is.na(sdv) && sdv > 0) (obs - m) / sdv else NA_real_
     out$p <- if (length(nd) && !is.na(obs)) (1 + sum(ext)) / (1 + length(nd)) else NA_real_
     out$n_rep <- length(nd)
+    if (!nrow(fo)) out$n_units <- 0L
     out
   })
   out <- do.call(rbind, res)

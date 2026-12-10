@@ -101,3 +101,12 @@ test_that("short white-noise tracks do not pile peaks at the boundary", {
   expect_lt(mean(f$at_boundary), 2 * 2 / 11) # 2 of 11 lags; was ~2x that before
   expect_true(all(f$peak_n >= 10))
 })
+
+test_that("at_boundary is relative to the outermost lag that could be the peak", {
+  p <- fake_profiles(c(0.1, 0.9, 0.2, 0.1, 0.1), 2)
+  p$n <- c(4L, 30L, 30L, 30L, 4L) # lags -2 and 2 have too few pairs
+  attr(p, "min_obs") <- 10
+  f <- ccf_features(p)
+  expect_equal(f$peak_lag, -1L)
+  expect_true(f$at_boundary)
+})

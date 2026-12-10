@@ -143,7 +143,7 @@ columns, group columns, `pair`, `y`, `x`:
 | `asym` | `pos_mean − neg_mean` (> 0: x leads y) |
 | `central_mean` | mean of non-missing r at \|k\| ≤ max(1, floor(L / 4 + 0.5)) |
 | `n0` | complete pairs at lag 0 |
-| `at_boundary` | `abs(peak_lag) == L`: the true peak may lie beyond `lag_max` |
+| `at_boundary` | `abs(peak_lag)` equals the largest \|k\| that could be the peak (non-missing r, `n >= min_obs`): L, or less when outer lags have too few pairs. The true peak may lie beyond it |
 
 L is `lag_max`. **Peak ties** (equal \|r\|) are broken by the smaller \|k\|,
 then by the more negative k. A profile with no non-missing r has NA features
@@ -171,16 +171,31 @@ features of permuted pairs with extra columns `rep`, `donor`, `self` and
   unit i at time t is paired with x of the donor at the same time t, using
   only the time range the two share (`n_overlap`). A shared stimulus or drift
   is therefore kept in the null. Transforms are applied to the overlap.
-- A pairing with fewer than `min_obs` shared complete time points is left
-  out, with a warning giving the count.
+- **Eligible units are fixed before any draw**, per (stratum, pair): units
+  kept for that pair by `min_obs`, regularly sampled, and sharing at least
+  `min_obs` time points with every other eligible unit of the stratum
+  (units are removed greedily, the one with the most short overlaps first).
+  Excluded (unit, pair) give a warning. The x series of a pair are permuted
+  among its eligible units only, so the set of units in the null does not
+  depend on the draws, `n_rep` or `seed`.
+- A permuted pairing that still has fewer than `min_obs` complete points
+  (because of missing values) is kept as a row with NA features, with a
+  warning giving the count.
+- **Irregular units** (no grid, see §2) cannot be aligned on real time and
+  are left out of the null, with a warning. A unit whose start is more than
+  a quarter step off the shared time grid is rounded, with a warning.
 - **Exactness needs a common time range.** Observed pairs use a unit's whole
   series; permuted pairs use the overlap. When units cover different time
   ranges and a shared signal changes over time, the two are not exchangeable
   and p-values can be too small (40% rejection at alpha 0.05 in a simulation
   with a shared AR(0.9) driver and starts offset by up to half the track).
-  A warning is given when permuted pairs share a median of less than 95% of a
-  unit's time points; the remedy is to crop to a common window or align time.
-- A unit alone in its stratum has no null (warning). Strata of 2 to 4 units
+  A warning is given when more than 5% of permuted (non-self) pairs share
+  less than 95% of the recipient's time points; the remedy is to crop to a
+  common window or align time. The test is exact when units are exchangeable
+  within strata, cover a common time range, and every permuted pairing is
+  usable.
+- A unit alone in its stratum has no null (warning). Missing values in a
+  strata column are an error. Strata of 2 to 4 units
   give a warning: their null has few distinct permutations, so p-values
   cannot be small.
 - `lag_max` is fixed from the observed data, so null and observed profiles
@@ -194,8 +209,11 @@ alternative = "two.sided")` summarises observed and null features per (`by`
 columns, pair): `observed` = stat over units, the null distribution of the
 same stat per replicate, `null_mean`, `null_sd`, `z`, and
 `p = (1 + #{null at least as extreme}) / (1 + n_rep)`. "Two-sided" measures
-extremeness as the distance from the null mean. `z` is NA when the null SD is
-0. Only units present in the observed features and in every null replicate
+extremeness as the distance from the mean of all `n_rep + 1` values (the
+replicates and the observed), so that the observed is treated like a
+replicate; `null_mean` reports the replicates' mean. `z` is NA when the null
+SD is 0. Every (`by`, pair) in `features` gets a row; one with no units in
+the null has `n_units = 0` and NA results. Only units present in the observed features and in every null replicate
 are used (a warning gives the number left out), so all summaries are over
 the same units. A mismatch in `lag_max`, `method`, `transform`, `min_obs` or
 the time step between `features` and `null` is an error.

@@ -15,7 +15,9 @@
 #'     their difference (> 0: x leads y)}
 #'   \item{central_mean}{mean r over |k| <= max(1, floor(L / 4 + 0.5))}
 #'   \item{n0}{complete pairs at lag 0}
-#'   \item{at_boundary}{|peak_lag| == L: the true peak may lie beyond lag_max}
+#'   \item{at_boundary}{the peak is at the outermost lag that could be the
+#'     peak (L, or less where outer lags have too few pairs): the true peak
+#'     may lie beyond it}
 #' }
 #'
 #' @param profiles output of [ccf_profiles()] (rows may be filtered, but each
@@ -75,6 +77,8 @@ lt_features_matrix <- function(R, N, L, step, min_obs) {
   A[is.na(A)] <- -1
   best <- ord[max.col(A, ties.method = "first")]
   best[none] <- NA_integer_
+  elig <- !is.na(R) & N >= min_obs
+  lmax_ok <- apply(elig, 1, function(e) if (any(e)) max(abs(lags[e])) else NA_integer_)
   peak_lag <- lags[best]
   peak_r <- R[cbind(seq_len(nrow(R)), best)]
   central <- abs(lags) <= max(1, floor(L / 4 + 0.5))
@@ -91,7 +95,7 @@ lt_features_matrix <- function(R, N, L, step, min_obs) {
     asym = pos - neg,
     central_mean = rmean(central),
     n0 = as.integer(N[, L + 1]),
-    at_boundary = abs(peak_lag) == L
+    at_boundary = abs(peak_lag) == lmax_ok
   )
 }
 

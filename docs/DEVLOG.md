@@ -58,3 +58,24 @@ Decisions that a reader of the code cannot recover from the code alone.
 - `ccf_compare()` checks method, transform, min_obs and step as well as
   lag_max, and uses only units present in every replicate.
 - `central_mean` uses floor(L / 4 + 0.5): R's round() is half-to-even.
+
+## 2026-12-10: review round 2 (Fable)
+
+Round-1 fixes held (type I error 0.02-0.06 at alpha 0.05 across seven
+designs; power 0.98 for r0 at coupling 0.3). Remaining issues fixed:
+
+- The time-range warning used the median overlap, so 2 of 10 offset units
+  gave 0.32 rejection silently. It now fires when more than 5% of permuted
+  pairs are short.
+- One unusable unit (e.g. x mostly missing) removed whole pairs from
+  `ccf_compare()`, and the compared unit set depended on `n_rep` and `seed`.
+  Eligible units are now fixed per (stratum, pair) before drawing; residual
+  failures from missing values are NA rows, not dropped rows.
+- Irregular units were aligned by observation index; they are now left out
+  of the null with a warning. Sub-step start offsets warn.
+- Two-sided p is centred on all n_rep + 1 values (0.062 vs 0.050 at
+  n_rep = 19 in a pure Monte Carlo check).
+- `at_boundary` is relative to the outermost eligible lag.
+- Residual boundary excess on 20-frame white noise at the default lag_max
+  (23% of peaks at the boundary vs 18% expected) is inherent to having fewer
+  pairs at outer lags; `peak_n` and `at_boundary` let users see it.
