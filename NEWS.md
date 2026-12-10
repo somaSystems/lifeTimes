@@ -1,3 +1,23 @@
+# lifeTimes 0.2.0
+
+A lean rewrite. The 0.1 interface (`lts_in()` and its summary tables) is at
+tag `v0.1.1`.
+
+* New interface: `ccf_profiles()`, `ccf_features()`, `ccf_null()`,
+  `ccf_compare()`, `ccf_grid()`, `plot_ccf()`, `plot_coupling()`.
+* Pairs are formulas, `y ~ x`; a peak at lag k > 0 means x leads y.
+* Default estimator is Pearson on complete pairs at each lag;
+  `method = "ccf"` reproduces 0.1.x (`stats::ccf()`).
+* Units can be identified by several columns; groups must be constant within
+  a unit.
+* A shuffled-unit null, length-matched and stratified, with `ccf_compare()`
+  for observed-versus-null summaries.
+* No dependencies beyond base R (`stats`, `utils`); ggplot2 is suggested for
+  the two plots.
+* Bundled data: `rivers` (rainfall and flow, a positive control).
+* Every output is defined in `docs/SPEC.md`; `AGENTS.md` lists the
+  invariants, each of which has a test.
+
 # lifeTimes 0.1.1
 
 Correctness release. The statistical meaning of outputs is part of the API,
