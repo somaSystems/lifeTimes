@@ -2,7 +2,7 @@
 % Please edit documentation in R/null.R
 \name{ccf_null}
 \alias{ccf_null}
-\title{Null features from shuffled units}
+\title{Null features from permuted units}
 \usage{
 ccf_null(
   data,
@@ -29,7 +29,7 @@ Each side is one numeric or logical column.}
 \item{groups}{columns that describe each unit (treatment, replicate, ...);
 they must be constant within a unit and are carried to the output.}
 
-\item{strata}{columns within which units are shuffled; default `groups`.
+\item{strata}{columns within which units are permuted; default `groups`.
 Must be constant within units.}
 
 \item{n_rep}{number of replicates}
@@ -41,17 +41,23 @@ state is restored afterwards. `NULL` uses the current state.}
 [ccf_profiles()]. Use the same values as for the observed profiles.}
 }
 \value{
-the features (as [ccf_features()]) of the shuffled pairs, with
-  columns `rep`, `donor` (the donor unit) and `length_matched`.
+the features (as [ccf_features()]) of the permuted pairs, with
+  columns `rep`, `donor` (the unit whose x was used), `self` (the unit
+  kept its own x) and `n_overlap` (time points the two units share).
 }
 \description{
-In each replicate, each unit's y is paired with the x of a different unit
-(the donor) from the same stratum, and the features are recomputed. This
-asks whether within-unit coupling is stronger than coupling between units
-with the same history (same treatment, same imaging session...). Donors are
-length-matched: drawn from units whose grid is at least as long as the
-recipient's, using the donor's first n grid points, so null pairs have as
-many time points as observed pairs. No unit is paired with itself.
+In each replicate, the x series are permuted among the units of each
+stratum (a uniformly random permutation, so a unit can keep its own x),
+each unit's y is paired with the x it received, and the features are
+recomputed. The observed pairing is one of the permutations, so for units
+that are exchangeable within strata, [ccf_compare()] gives an exact test of
+whether within-unit coupling is stronger than coupling between units with
+the same history (same treatment, same imaging session...).
+}
+\details{
+Pairs are aligned on real time: y of unit i at time t is paired with x of
+unit j at the same time t, so a shared stimulus or drift is kept in the
+null. Only the time range the two units share is used.
 }
 \examples{
 nul <- ccf_null(rivers, flow ~ rainfall, unit = "key", time = "day",

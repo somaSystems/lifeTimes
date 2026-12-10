@@ -76,3 +76,13 @@ test_that("near-duplicate time points stop with advice", {
   d <- data.frame(u = rep(c("a", "b"), each = length(tt)), t = c(tt, tt), x = rnorm(28), y = rnorm(28))
   expect_error(quiet(ccf_grid(d, "u", "t")), "implausibly small")
 })
+
+test_that("POSIXct times work, with the step in seconds", {
+  d <- sim_pair(n_units = 2, lag = 2)
+  d$t <- as.POSIXct("2024-03-31 00:00:00", tz = "Europe/London") + d$t * 300 + (d$cell == "c2") * 137
+  p <- quiet(ccf_profiles(d, y ~ x, unit = "cell", time = "t", lag_max = 4))
+  expect_equal(attr(p, "step"), 300)
+  f <- ccf_features(p)
+  expect_equal(f$peak_lag, c(2L, 2L))
+  expect_equal(f$peak_time, c(600, 600))
+})

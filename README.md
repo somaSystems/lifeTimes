@@ -83,19 +83,20 @@ The full definitions are in [`docs/SPEC.md`](docs/SPEC.md).
 | Feature | Meaning |
 |---|---|
 | `r0` | correlation at lag 0 |
-| `peak_lag`, `peak_r`, `peak_time` | the lag of the largest \|r\|, and r there (signed) |
+| `peak_lag`, `peak_r`, `peak_time`, `peak_n` | the lag of the largest \|r\| among lags with at least `min_obs` pairs, r there (signed), and the pairs there |
 | `pos_mean`, `neg_mean`, `asym` | mean r at positive and negative lags, and their difference (> 0: x leads y) |
 | `central_mean` | mean r over the central quarter of lags |
 | `n0` | complete pairs at lag 0 |
 | `at_boundary` | the peak is at `lag_max`, so the true peak may lie beyond it |
 
-**Short tracks.** A (unit, pair) with fewer than `min_obs` (default 10) time points where both variables are present is dropped, with a warning: very short tracks reach |r| near 1 by chance.
+**Short tracks.** A (unit, pair) with fewer than `min_obs` (default 10) time points where both variables are present is dropped, with a warning. A lag also needs `min_obs` complete pairs to have r and to count as the peak: with few pairs, |r| is large by chance.
 
 **Trends.** With `transform = "none"`, a warning suggests `"detrend"` when strong linear trends are common, because shared trends inflate the CCF at every lag.
 
-**Null.** `ccf_null()` pairs each unit's y with another unit's x, within strata, and recomputes the features.
-- No unit is paired with itself.
-- Donors are length-matched: their grid is at least as long as the recipient's and only its first n points are used, so null pairs have as many time points as observed ones.
+**Null.** `ccf_null()` permutes the x series among units within strata and recomputes the features.
+- The permutation can leave a unit with its own x, so the observed pairing is one of the possibilities and `ccf_compare()` is an exact test for exchangeable units.
+- Pairs are aligned on real time and use the time range the two units share, so a shared stimulus or drift stays in the null. For an exact test, crop the data to a time window that all units cover (you get a warning otherwise).
+- Strata of fewer than 5 units give a warning: their p-values cannot be small.
 - `seed` makes it reproducible and leaves your random number state as it was.
 
 ## Development

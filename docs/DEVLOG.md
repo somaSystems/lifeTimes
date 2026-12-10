@@ -34,3 +34,27 @@ Decisions that a reader of the code cannot recover from the code alone.
 - The first 0.2 build was lost with its workspace before delivery; this build
   re-implements it from the spec, AGENTS.md, README and the round-1 review
   findings, with those fixes made from the start.
+
+## 2026-12-10: review round 1 (Fable) of the rebuild
+
+- **The null is now a within-stratum permutation, identity allowed.** The
+  first design (each unit draws a donor independently, never itself) gave
+  anti-conservative p-values: type I error 0.17 to 0.23 at alpha 0.05 with
+  strata of 3 or 4, and 1.00 with strata of 2 (one possible donor, so the
+  null had no variance). Replicates of "all cross pairs" vary less than the
+  observed statistic, which is not one of them. A uniform permutation that
+  can include the identity makes the observed pairing exchangeable with the
+  replicates. This replaces invariant 9's "no unit is paired with itself";
+  `self` marks the pairings that kept their own x.
+- **Pairs are aligned on real time, not grid index.** With offset start
+  times, index alignment destroyed shared stimuli and drift in the null and
+  credited them to within-cell coupling (p at its minimum in 20 of 20
+  simulations with a shared driver and no coupling). Length matching is
+  replaced by the overlap window, with warnings when overlaps are short.
+- **Peaks need min_obs pairs.** On 20-frame white noise, 20% of peaks were
+  at the boundary lag (9.5% expected) and mean |peak_r| was 0.58. Pearson r
+  needs `min_obs` pairs at a lag, peaks are taken only where n >= min_obs,
+  `peak_n` is reported, and the default lag_max is capped at n_med / 4.
+- `ccf_compare()` checks method, transform, min_obs and step as well as
+  lag_max, and uses only units present in every replicate.
+- `central_mean` uses floor(L / 4 + 0.5): R's round() is half-to-even.

@@ -34,7 +34,7 @@ they must be constant within a unit and are carried to the output.}
 `NULL` uses the `stats::ccf()` default for the median unit.}
 
 \item{method}{`"pearson"` (default): Pearson correlation of the complete
-pairs at each lag, NA with fewer than 5. `"ccf"`: exactly
+pairs at each lag, NA with fewer than `min_obs`. `"ccf"`: exactly
 `stats::ccf(y, x, na.action = na.pass)`, as in lifeTimes 0.1.}
 
 \item{transform}{`"none"`, `"detrend"` (remove a least-squares line per
@@ -44,7 +44,9 @@ unit and variable) or `"diff"` (first differences on the grid).}
 (days for Date, seconds for POSIXct). `NULL` infers it.}
 
 \item{min_obs}{a (unit, pair) with fewer time points where both variables
-are present is dropped, with a warning.}
+are present is dropped, with a warning. Also the minimum number of
+complete pairs for a lag to have a Pearson r, and to be eligible as the
+peak in [ccf_features()].}
 }
 \value{
 a data frame of class `ccf_profiles`, one row per (unit, pair,

@@ -21,12 +21,13 @@ Reduces each (unit, pair) profile to features with fixed definitions
 \details{
 \describe{
   \item{r0}{r at lag 0}
-  \item{peak_lag, peak_r, peak_time}{the lag of the largest |r| (ties: the
-    smaller |k|, then the more negative k), r there with its sign, and the
-    lag in time units}
+  \item{peak_lag, peak_r, peak_time, peak_n}{the lag of the largest |r|
+    among lags with at least `min_obs` complete pairs (ties: the smaller
+    |k|, then the more negative k), r there with its sign, the lag in time
+    units, and the number of pairs there}
   \item{pos_mean, neg_mean, asym}{mean r over lags 1..L and -L..-1, and
     their difference (> 0: x leads y)}
-  \item{central_mean}{mean r over |k| <= max(1, round(L / 4))}
+  \item{central_mean}{mean r over |k| <= max(1, floor(L / 4 + 0.5))}
   \item{n0}{complete pairs at lag 0}
   \item{at_boundary}{|peak_lag| == L: the true peak may lie beyond lag_max}
 }

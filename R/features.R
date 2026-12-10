@@ -7,12 +7,13 @@
 #'
 #' \describe{
 #'   \item{r0}{r at lag 0}
-#'   \item{peak_lag, peak_r, peak_time}{the lag of the largest |r| (ties: the
-#'     smaller |k|, then the more negative k), r there with its sign, and the
-#'     lag in time units}
+#'   \item{peak_lag, peak_r, peak_time, peak_n}{the lag of the largest |r|
+#'     among lags with at least `min_obs` complete pairs (ties: the smaller
+#'     |k|, then the more negative k), r there with its sign, the lag in time
+#'     units, and the number of pairs there}
 #'   \item{pos_mean, neg_mean, asym}{mean r over lags 1..L and -L..-1, and
 #'     their difference (> 0: x leads y)}
-#'   \item{central_mean}{mean r over |k| <= max(1, round(L / 4))}
+#'   \item{central_mean}{mean r over |k| <= max(1, floor(L / 4 + 0.5))}
 #'   \item{n0}{complete pairs at lag 0}
 #'   \item{at_boundary}{|peak_lag| == L: the true peak may lie beyond lag_max}
 #' }
@@ -52,18 +53,15 @@ ccf_features <- function(profiles) {
   N <- matrix(profiles$n, ncol = nl, byrow = TRUE)
   first <- seq(1, nrow(profiles), by = nl)
   meta <- as.data.frame(profiles)[first, c(a$unit, setdiff(a$groups, a$unit), "pair", "y", "x"), drop = FALSE]
-  out <- cbind(meta, lt_features_matrix(R, N, L, a$step))
+  min_obs <- if (is.null(a$min_obs)) 5 else a$min_obs
+  out <- cbind(meta, lt_features_matrix(R, N, L, a$step, min_obs))
   rownames(out) <- NULL
-  attr(out, "unit") <- a$unit
-  attr(out, "groups") <- a$groups
-  attr(out, "step") <- a$step
-  attr(out, "lag_max") <- L
-  out
+  lt_set_settings(out, a)
 }
 
 #' Features from a matrix of profiles, one row per profile (internal)
 #' @noRd
-lt_features_matrix <- function(R, N, L, step) {
+lt_features_matrix <- function(R, N, L, step, min_obs) {
   lags <- -L:L
   rmean <- function(cols) {
     v <- rowMeans(R[, cols, drop = FALSE], na.rm = TRUE)
@@ -72,13 +70,14 @@ lt_features_matrix <- function(R, N, L, step) {
   }
   ord <- order(abs(lags), lags) # tie order: smaller |k|, then more negative k
   A <- abs(R[, ord, drop = FALSE])
+  A[N[, ord, drop = FALSE] < min_obs] <- NA # too few pairs to be the peak
   none <- rowSums(!is.na(A)) == 0
   A[is.na(A)] <- -1
   best <- ord[max.col(A, ties.method = "first")]
   best[none] <- NA_integer_
   peak_lag <- lags[best]
   peak_r <- R[cbind(seq_len(nrow(R)), best)]
-  central <- abs(lags) <= max(1, round(L / 4))
+  central <- abs(lags) <= max(1, floor(L / 4 + 0.5))
   pos <- rmean(lags > 0)
   neg <- rmean(lags < 0)
   data.frame(
@@ -86,6 +85,7 @@ lt_features_matrix <- function(R, N, L, step) {
     peak_lag = as.integer(peak_lag),
     peak_r = peak_r,
     peak_time = peak_lag * step,
+    peak_n = as.integer(N[cbind(seq_len(nrow(N)), best)]),
     pos_mean = pos,
     neg_mean = neg,
     asym = pos - neg,
@@ -93,4 +93,13 @@ lt_features_matrix <- function(R, N, L, step) {
     n0 = as.integer(N[, L + 1]),
     at_boundary = abs(peak_lag) == L
   )
+}
+
+#' Copy analysis settings onto a features or null table (internal)
+#' @noRd
+lt_set_settings <- function(out, a) {
+  for (nm in c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs", "time_step")) {
+    attr(out, nm) <- a[[nm]]
+  }
+  out
 }
