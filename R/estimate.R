@@ -106,3 +106,37 @@ lt_lag_max <- function(lag_max, n_grid, min_obs = 5) {
   }
   lag_max
 }
+
+#' Check the prewhiten argument (internal)
+#' @noRd
+lt_check_prewhiten <- function(prewhiten) {
+  ok <- (is.logical(prewhiten) && length(prewhiten) == 1 && !is.na(prewhiten)) ||
+    (is.numeric(prewhiten) && length(prewhiten) == 1 && is.finite(prewhiten) && prewhiten >= 1 &&
+       prewhiten == round(prewhiten))
+  if (!ok) stop("`prewhiten` must be FALSE, TRUE (order chosen by AIC) or one positive whole number (a fixed AR order).",
+                call. = FALSE)
+  if (is.numeric(prewhiten)) as.integer(prewhiten) else prewhiten
+}
+
+#' Pre-whiten one (y, x) pair with an AR filter fitted to x (internal)
+#'
+#' Fits x(t) - mu = sum_i phi_i (x(t - i) - mu) + e(t) by Yule-Walker
+#' (order by AIC up to min(10, n %/% 10), or fixed), then applies the same
+#' filter z(t) - sum_i phi_i z(t - i) to the centred x and the centred y.
+#' The first p points become NA, and NA propagates p steps forward.
+#' Returns list(y, x, order).
+#' @noRd
+lt_prewhiten <- function(y, x, prewhiten) {
+  if (isFALSE(prewhiten)) return(list(y = y, x = x, order = NA_integer_))
+  ok <- !is.na(x)
+  if (sum(ok) < 10 || stats::var(x[ok]) == 0) return(list(y = y, x = x, order = 0L))
+  fixed <- is.numeric(prewhiten)
+  omax <- if (fixed) prewhiten else max(1L, min(10L, sum(ok) %/% 10L))
+  fit <- tryCatch(stats::ar.yw(x, aic = !fixed, order.max = omax, na.action = stats::na.pass, demean = TRUE),
+                  error = function(e) NULL)
+  phi <- if (is.null(fit)) numeric(0) else as.numeric(fit$ar)
+  centre <- function(z) z - mean(z, na.rm = TRUE)
+  if (!length(phi)) return(list(y = centre(y), x = centre(x), order = 0L))
+  flt <- function(z) as.numeric(stats::filter(centre(z), c(1, -phi), method = "convolution", sides = 1))
+  list(y = flt(y), x = flt(x), order = length(phi))
+}

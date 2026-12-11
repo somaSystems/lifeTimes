@@ -19,6 +19,12 @@
 #'   `stats::ccf(y, x, na.action = na.pass)`, as in lifeTimes 0.1.
 #' @param transform `"none"`, `"detrend"` (remove a least-squares line per
 #'   unit and variable) or `"diff"` (first differences on the grid).
+#' @param prewhiten `FALSE` (default), `TRUE` or a whole number. Removes the
+#'   autocorrelation of x before correlating: an autoregressive model is
+#'   fitted to x in each (unit, pair), by Yule-Walker with the order chosen by
+#'   AIC (`TRUE`, up to 10) or fixed (a number), and the same filter is applied
+#'   to x and to y. Without it, a persistent x (rain in wet spells) gives
+#'   correlation at negative lags and widens peaks. Applied after `transform`.
 #' @param min_obs a (unit, pair) with fewer time points where both variables
 #'   are present is dropped, with a warning. Also the minimum number of
 #'   complete pairs for a lag to have a Pearson r, and to be eligible as the
@@ -33,12 +39,13 @@
 #' @export
 ccf_profiles <- function(data, pairs, unit, time, groups = NULL, lag_max = NULL,
                          method = c("pearson", "ccf"), transform = c("none", "detrend", "diff"),
-                         time_step = NULL, min_obs = 10) {
+                         time_step = NULL, min_obs = 10, prewhiten = FALSE) {
   method <- match.arg(method)
   transform <- match.arg(transform)
+  prewhiten <- lt_check_prewhiten(prewhiten)
   prep <- lt_prepare(data, pairs, unit, time, groups, time_step, transform, min_obs)
   L <- lt_lag_max(lag_max, prep$n_grid, prep$min_obs)
-  out <- lt_profiles_from(prep, L, method)
+  out <- lt_profiles_from(prep, L, method, prewhiten)
   attr(out, "lag_max") <- L
   out
 }
@@ -97,7 +104,7 @@ lt_trend_warning <- function(series) {
 
 #' Compute profiles for every kept (unit, pair) (internal)
 #' @noRd
-lt_profiles_from <- function(prep, L, method) {
+lt_profiles_from <- function(prep, L, method, prewhiten = FALSE) {
   pr <- prep$pairs
   lags <- -L:L
   nl <- length(lags)
@@ -106,7 +113,8 @@ lt_profiles_from <- function(prep, L, method) {
     m <- prep$series[[i]]
     for (j in seq_len(nrow(pr))) {
       if (!prep$keep[i, j]) next
-      cc <- lt_ccf_pair(m[, pr$y[j]], m[, pr$x[j]], L, method, prep$min_obs)
+      pw <- lt_prewhiten(m[, pr$y[j]], m[, pr$x[j]], prewhiten)
+      cc <- lt_ccf_pair(pw$y, pw$x, L, method, prep$min_obs)
       parts[[length(parts) + 1]] <- list(i = i, j = j, r = cc$r, n = cc$n)
     }
   }
@@ -130,6 +138,7 @@ lt_profiles_from <- function(prep, L, method) {
   attr(out, "transform") <- prep$transform
   attr(out, "min_obs") <- prep$min_obs
   attr(out, "time_step") <- prep$time_step
+  attr(out, "prewhiten") <- prewhiten
   out
 }
 
@@ -138,7 +147,8 @@ print.ccf_profiles <- function(x, ...) {
   a <- attributes(x)
   cat("<ccf_profiles> ", length(unique(lt_key(x, a$unit))), " unit(s), ", length(unique(x$pair)),
       " pair(s), lags -", a$lag_max, "..", a$lag_max, " (step ", signif(a$step, 6), "), method = ",
-      a$method, ", transform = ", a$transform, "\n", sep = "")
+      a$method, ", transform = ", a$transform,
+      if (!isFALSE(a$prewhiten) && !is.null(a$prewhiten)) paste0(", prewhiten = ", a$prewhiten), "\n", sep = "")
   print(utils::head(as.data.frame(x), 6), ...)
   if (nrow(x) > 6) cat("... ", nrow(x) - 6, " more rows\n", sep = "")
   invisible(x)
@@ -146,7 +156,7 @@ print.ccf_profiles <- function(x, ...) {
 
 #' @export
 `[.ccf_profiles` <- function(x, ...) {
-  keep <- attributes(x)[c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs", "time_step")]
+  keep <- attributes(x)[c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs", "time_step", "prewhiten")]
   keep <- keep[!vapply(keep, is.null, logical(1))]
   out <- NextMethod()
   core <- c(keep$unit, "pair", "y", "x", "lag", "r", "n")
