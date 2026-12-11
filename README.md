@@ -62,6 +62,38 @@ ccf_compare(f, nul, feature = "peak_r", by = "treatment")
 
 `ccf_compare()` gives, per treatment and pair, the observed mean over cells, the null mean and SD over replicates, z, and a permutation p-value. Both sides use the same cells.
 
+## Rivers: how rain becomes flow
+
+lifeTimes measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
+
+![Two rivers and their profiles](man/figures/story1_concept.png)
+
+The profiles of all 1,095 rivers fall into five shapes.
+
+![Five profile shapes](man/figures/story2_clusters.png)
+
+Geology sets the strength: groundwater-fed chalk barely responds to rain. Size sets the delay: bigger catchments respond later.
+
+![Strength vs groundwater, delay vs size](man/figures/story3_scatter.png)
+
+To check the clusters independently, we computed 206 statistics per river with pyspi. They place the clusters in the same order.
+
+![The clusters in pyspi space](man/figures/story4_pyspi.png)
+
+Finally, `prewhiten = TRUE` separates real coupling from the persistence of rain spells. Most rivers couple hardest in winter. Autumn dominates in Scotland and on the chalk of the southeast, and summer in urban and northeastern rivers.
+
+![When does rain drive river flow hardest?](man/figures/story5_seasons_map.png)
+
+Over 1970–2024 coupling has changed little overall. It is strengthening in Scotland and weakly weakening in the southeast. Most of the largest single changes are at reservoir-regulated or chalk rivers, where water management changed rather than rain.
+
+![Is coupling changing?](man/figures/story6_trend_map.png)
+
+## Cells: ERK and AKT
+
+The data are ERK and AKT biosensor tracks from 13,239 MCF10A cells under six growth factors plus a starved control (Jacques et al. 2021, CODEX). After pre-whitening, ERK and AKT move together within the same 5-minute frame, most strongly for EGFR ligands and least for IGF. `ccf_null()` swaps ERK between cells of the same well, and the swap removes the coupling. So the coupling sits inside each cell, not in the shared stimulus.
+
+![ERK and AKT are coupled inside each cell](man/figures/erk_coupling.png)
+
 ## Definitions
 
 The full definitions are in [`docs/SPEC.md`](docs/SPEC.md).
