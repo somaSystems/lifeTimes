@@ -37,7 +37,7 @@ Must be constant within units.}
 \item{seed}{an integer for reproducibility; the caller's random number
 state is restored afterwards. `NULL` uses the current state.}
 
-\item{...}{`lag_max`, `method`, `transform`, `time_step`, `min_obs`, as in
+\item{...}{`lag_max`, `method`, `transform`, `time_step`, `min_obs`, `prewhiten`, as in
 [ccf_profiles()]. Use the same values as for the observed profiles.}
 }
 \value{
