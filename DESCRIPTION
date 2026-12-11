@@ -1,33 +1,23 @@
 Package: lifeTimes
 Type: Package
-Title: lifeTimes
-Version: 0.1.1
+Title: Cross-Correlation Profiles and Relationship Features for Paired Time Series
+Version: 0.2.0
 Authors@R: person("Lucas", "Dent", email = "dent.lucas@gmail.com", role = c("aut", "cre"))
-Description: This package uses cross-correlation analysis to study coupling of biological process in time series data. 
+Description: For every unit (a cell, a track, a catchment-season) and every
+    pair of variables, places the unit on an explicit time grid, computes the
+    cross-correlation function, reduces it to a few features with fixed
+    definitions (peak lag, peak correlation, lead-lag asymmetry), and compares
+    them with a null in which units are shuffled within strata.
 License: MIT + file LICENSE
 Encoding: UTF-8
+LazyData: true
 RoxygenNote: 7.3.1
-Imports: 
-    circlize,
-    ComplexHeatmap,
-    dplyr (>= 1.0.0),
-    egg,
-    ggdendro,
-    ggplot2 (>= 3.4.0),
-    ggpubr,
-    grid,
-    gridExtra,
-    magrittr,
-    rlang,
-    stats,
-    tidyr (>= 1.1.0),
-    utils,
-    viridis
-Suggests: 
-    rmarkdown,
-    knitr,
-    testthat (>= 3.0.0),
-    covr
-Depends: 
+Depends:
     R (>= 3.5.0)
+Imports:
+    stats,
+    utils
+Suggests:
+    ggplot2 (>= 3.4.0),
+    testthat (>= 3.0.0)
 Config/testthat/edition: 3

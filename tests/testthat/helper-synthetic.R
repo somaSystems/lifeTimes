@@ -1,42 +1,35 @@
-# Synthetic data helpers for lifeTimes tests.
-# Convention used throughout: shifted_pair(k) returns X and Y with Y[t] = X[t - k],
-# i.e. X LEADS Y by k samples. With the pair (y = "Y", x = "X") the CCF peaks at +k.
+# Synthetic data with known structure. Expected values in tests are computed
+# here or by hand, never by the package code under test.
 
-ar1 <- function(n, phi = 0.6) as.numeric(stats::arima.sim(list(ar = phi), n = n))
-
-shifted_pair <- function(n, k, seed) {
+# y(t) = x(t - lag) + noise, so y(t + lag) = x(t) + noise: x leads y by `lag`.
+sim_pair <- function(n_units = 6, n = 60, lag = 3, noise = 0.3, seed = 1, start = 0) {
   set.seed(seed)
-  pad <- abs(k) + 5
-  z <- ar1(n + 2 * pad)
-  idx <- (pad + 1):(pad + n)
-  list(X = z[idx], Y = z[idx - k])
+  do.call(rbind, lapply(seq_len(n_units), function(u) {
+    x <- as.numeric(stats::filter(rnorm(n + lag), 0.5, method = "recursive"))
+    y <- c(rep(NA, lag), x[seq_len(n)])[seq_len(n + lag)] + rnorm(n + lag, sd = noise)
+    keep <- (lag + 1):(n + lag)
+    data.frame(cell = paste0("c", u), t = start + seq_len(n) - 1, x = x[keep], y = y[keep],
+               trt = if (u %% 2) "A" else "B", stringsAsFactors = FALSE)
+  }))
 }
 
-unit_df <- function(id, t, ..., cond = "A", rep = "r1") {
-  data.frame(id = id, cond = cond, rep = rep, time = t, ..., stringsAsFactors = FALSE)
+# r(k) = cor(y(t + k), x(t)) on complete pairs, by brute force
+brute_r <- function(y, x, k, min_pairs = 5) {
+  n <- length(y)
+  t <- seq_len(n)
+  t <- t[t + k >= 1 & t + k <= n]
+  yy <- y[t + k]
+  xx <- x[t]
+  ok <- !is.na(yy) & !is.na(xx)
+  if (sum(ok) < min_pairs) return(NA_real_)
+  cor(yy[ok], xx[ok])
 }
 
-# lts_in() is chatty; keep test output clean
-quiet <- function(expr) {
-  out <- NULL
-  utils::capture.output(suppressMessages(out <- expr))
-  out
-}
+quiet <- function(expr) suppressMessages(suppressWarnings(expr))
 
-run_lts <- function(df, pairs, lag_max = 10, cats = c("cond", "rep"), measured = FALSE) {
-  quiet(lts_in(.in_tsData = df, .in_time = "time",
-               .in_compare_categorical = cats,
-               .in_plot_measured_variables = measured,
-               .in_pairedComparisons = pairs,
-               .in_uniqueID_colname = "id",
-               .in_lagMax = lag_max))
-}
-
-ccf_table <- function(res) res$lts_ccfs_with_meta$lts_metadf
-
-peak_lag <- function(res, unit, feature = NULL) {
-  cc <- ccf_table(res)
-  cc <- cc[cc$id == unit, ]
-  if (!is.null(feature)) cc <- cc[grepl(paste0("^", feature, " "), cc$theFeature), ]
-  cc$theLAG[which.max(cc$theCCF)]
+# keep only warnings matching `pattern` (to test one warning among several)
+quiet_but <- function(pattern, expr) {
+  withCallingHandlers(suppressMessages(expr), warning = function(w) {
+    if (!grepl(pattern, conditionMessage(w))) invokeRestart("muffleWarning")
+  })
 }
