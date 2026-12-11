@@ -20,7 +20,7 @@
 #' @param n_rep number of replicates
 #' @param seed an integer for reproducibility; the caller's random number
 #'   state is restored afterwards. `NULL` uses the current state.
-#' @param ... `lag_max`, `method`, `transform`, `time_step`, `min_obs`, as in
+#' @param ... `lag_max`, `method`, `transform`, `time_step`, `min_obs`, `prewhiten`, as in
 #'   [ccf_profiles()]. Use the same values as for the observed profiles.
 #' @return the features (as [ccf_features()]) of the permuted pairs, with
 #'   columns `rep`, `donor` (the unit whose x was used), `self` (the unit
@@ -33,13 +33,14 @@
 #' @export
 ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_rep = 100, seed = NULL, ...) {
   args <- list(...)
-  allowed <- c("lag_max", "method", "transform", "time_step", "min_obs")
+  allowed <- c("lag_max", "method", "transform", "time_step", "min_obs", "prewhiten")
   if (length(args) && (is.null(names(args)) || any(!names(args) %in% allowed))) {
     stop("Arguments in `...` must be named, from: ", paste(allowed, collapse = ", "), ".", call. = FALSE)
   }
   method <- match.arg(args$method, c("pearson", "ccf"))
   transform <- match.arg(args$transform, c("none", "detrend", "diff"))
   min_obs <- if (is.null(args$min_obs)) 10 else args$min_obs
+  prewhiten <- lt_check_prewhiten(if (is.null(args$prewhiten)) FALSE else args$prewhiten)
   if (!is.numeric(n_rep) || length(n_rep) != 1 || n_rep < 1 || n_rep != round(n_rep)) {
     stop("`n_rep` must be one positive whole number.", call. = FALSE)
   }
@@ -131,7 +132,8 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
         y <- lt_transform(prep$raw[[i]][(lo - start[i] + 1):(hi - start[i] + 1), pr$y[j]], transform)
         x <- lt_transform(prep$raw[[d]][(lo - start[d] + 1):(hi - start[d] + 1), pr$x[j]], transform)
         if (sum(!is.na(y) & !is.na(x)) >= min_obs) {
-          cc <- lt_ccf_pair(y, x, L, method, min_obs)
+          pw <- lt_prewhiten(y, x, prewhiten)
+          cc <- lt_ccf_pair(pw$y, pw$x, L, method, min_obs)
         } else { # too few complete points (missing values): kept as an NA row
           cc <- list(r = rep(NA_real_, length(lags)), n = integer(length(lags)))
           n_na <- n_na + 1L
@@ -171,7 +173,7 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
   rownames(out) <- NULL
   out <- lt_set_settings(out, list(unit = unit, groups = prep$groups, step = prep$step, lag_max = L,
                                    method = method, transform = transform, min_obs = min_obs,
-                                   time_step = args$time_step))
+                                   time_step = args$time_step, prewhiten = prewhiten))
   attr(out, "strata") <- strata
   attr(out, "n_rep") <- as.integer(n_rep)
   out
@@ -215,10 +217,10 @@ ccf_compare <- function(features, null, feature = "peak_r", by = NULL, stat = me
     stop("`features` must come from ccf_features() and `null` from ccf_null().", call. = FALSE)
   }
   if (!identical(unit, attr(null, "unit"))) stop("`features` and `null` use different unit columns.", call. = FALSE)
-  for (nm in c("lag_max", "method", "transform", "min_obs", "step")) {
+  for (nm in c("lag_max", "method", "transform", "min_obs", "step", "prewhiten")) {
     a <- attr(features, nm)
     b <- attr(null, nm)
-    if (!is.null(a) && !is.null(b) && !isTRUE(all.equal(a, b))) {
+    if (!is.null(a) && !is.null(b) && (if (nm == "prewhiten") !identical(a, b) else !isTRUE(all.equal(a, b)))) {
       stop("`features` (", nm, " = ", format(a), ") and `null` (", nm, " = ", format(b),
            ") were computed with different ", nm, ".", call. = FALSE)
     }

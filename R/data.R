@@ -15,10 +15,12 @@
 #'   \item{year}{the year in which the season starts (winter spans two)}
 #'   \item{date}{calendar date}
 #'   \item{day}{day within the season, 0 to 90}
-#'   \item{rainfall}{daily rainfall, as recorded in the source data (labelled
-#'     cm there; the magnitudes suggest a finer unit, so treat it as relative)}
+#'   \item{rainfall}{daily catchment rainfall in tenths of a millimetre
+#'     (labelled cm in the source; it is exactly 10 times the NRFA catchment
+#'     daily rainfall in mm)}
 #'   \item{flow}{daily mean flow, m^3/s}
 #' }
-#' @source The default data of lifeTimes 0.1 (`data-raw/rain_flow_Thames_Ash.csv`,
+#' @source UK National River Flow Archive (NRFA, UKCEH): gauged daily flow
+#'   and catchment daily rainfall. The default data of lifeTimes 0.1 (`data-raw/rain_flow_Thames_Ash.csv`,
 #'   built by `data-raw/rivers.R`).
 "rivers"

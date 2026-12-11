@@ -93,6 +93,8 @@ The full definitions are in [`docs/SPEC.md`](docs/SPEC.md).
 
 **Trends.** With `transform = "none"`, a warning suggests `"detrend"` when strong linear trends are common, because shared trends inflate the CCF at every lag.
 
+**Persistent drivers.** If x is autocorrelated (rain comes in wet spells), y correlates with x at negative lags too, and peaks look wider than the response really is. `prewhiten = TRUE` fits an autoregressive model to x in each unit and applies the same filter to x and y, so r measures the response of y to an unexpected pulse of x. Across 1,095 UK catchments this removed the rise before lag 0 and left the peak in place.
+
 **Null.** `ccf_null()` permutes the x series among units within strata and recomputes the features.
 - The permutation can leave a unit with its own x, so the observed pairing is one of the possibilities and `ccf_compare()` is an exact test for exchangeable units.
 - Pairs are aligned on real time and use the time range the two units share, so a shared stimulus or drift stays in the null. For an exact test, crop the data to a time window that all units cover (you get a warning otherwise).

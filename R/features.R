@@ -102,7 +102,7 @@ lt_features_matrix <- function(R, N, L, step, min_obs) {
 #' Copy analysis settings onto a features or null table (internal)
 #' @noRd
 lt_set_settings <- function(out, a) {
-  for (nm in c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs", "time_step")) {
+  for (nm in c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs", "time_step", "prewhiten")) {
     attr(out, nm) <- a[[nm]]
   }
   out

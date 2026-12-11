@@ -79,3 +79,16 @@ designs; power 0.98 for r0 at coupling 0.3). Remaining issues fixed:
 - Residual boundary excess on 20-frame white noise at the default lag_max
   (23% of peaks at the boundary vs 18% expected) is inherent to having fewer
   pairs at outer lags; `peak_n` and `at_boundary` let users see it.
+
+## 2026-12-11: pre-whitening
+
+Profiles of 1,095 NRFA catchments rose before lag 0 (r = 0.13 at lag -1 in
+flashy catchments). That is rain persistence: today's rain predicts
+yesterday's rain, which drove yesterday's flow. Filtering both series with an
+AR model of rain removed it (all clusters between -0.07 and 0 at negative
+lags) and left the peaks at 0 to +1 day. Added `prewhiten` to
+`ccf_profiles()` and `ccf_null()` (default FALSE, so existing results are
+unchanged). Tests: FALSE is identical to the default; order 1 equals a
+hand-built Yule-Walker AR(1) filter; on AR(0.8) x leading y by 3 the spread at
+lag 1 (raw r > 0.5) drops below 0.1 and every peak is at lag 3; settings
+mismatches are refused by `ccf_compare()`.
