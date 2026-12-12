@@ -23,7 +23,11 @@
 #' @param profiles output of [ccf_profiles()] (rows may be filtered, but each
 #'   kept profile must have all its lags)
 #' @return a data frame with one row per (unit, pair): the unit and group
-#'   columns, `pair`, `y`, `x` and the features above.
+#'   columns, `pair`, `y`, `x` and the features above. When the profiles were
+#'   computed with `remove_shared`, also `raw_r0` and `raw_peak_r` (without
+#'   removal), `shared_r0` = `raw_r0` - `r0` (the part of the lag-0 coupling
+#'   that is shared), and `shared_r2_x`, `shared_r2_y`, `shared_beta_x`,
+#'   `shared_beta_y` (see [ccf_profiles()]).
 #' @examples
 #' p <- ccf_profiles(rivers, flow ~ rainfall, unit = "key", time = "day",
 #'                   groups = c("catchment", "season"), lag_max = 10)
@@ -58,6 +62,7 @@ ccf_features <- function(profiles) {
   min_obs <- if (is.null(a$min_obs)) 5 else a$min_obs
   out <- cbind(meta, lt_features_matrix(R, N, L, a$step, min_obs))
   rownames(out) <- NULL
+  out <- lt_shared_columns(out, a)
   lt_set_settings(out, a)
 }
 
@@ -102,7 +107,8 @@ lt_features_matrix <- function(R, N, L, step, min_obs) {
 #' Copy analysis settings onto a features or null table (internal)
 #' @noRd
 lt_set_settings <- function(out, a) {
-  for (nm in c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs", "time_step", "prewhiten")) {
+  for (nm in c("unit", "groups", "step", "lag_max", "method", "transform", "min_obs", "time_step", "prewhiten",
+              "remove_shared")) {
     attr(out, nm) <- a[[nm]]
   }
   out

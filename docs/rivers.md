@@ -1,0 +1,58 @@
+# Rivers: the full story
+
+The long version of the river case study in the [README](../README.md).
+
+lifeTimes measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
+
+**Rain and flow.** Left: daily rain (bars) and flow (line) over winter 2000–01, each scaled to its own maximum. Right: their profiles. The West Okement drains 13 km² of Dartmoor granite and jumps with every storm, so its profile has a tall, sharp peak at lag 0. The Dun at Hungerford drains 101 km² of chalk; rain soaks into the aquifer and the river barely notices, so its profile is low and flat.
+
+![Rain and flow for two rivers, and their cross-correlation profiles](../man/figures/river1_concept.png)
+
+**Building up.** Left: the West Okement's profile for one season, winter 2000–01. Middle: all 118 of its seasons, 1990–2020 (grey), and their mean (blue). Right: the mean profile of every one of the 1,095 rivers (grey), with the West Okement in blue. Each river's mean profile is what gets clustered.
+
+![One season, every season of one river, every river](../man/figures/river2_buildup.png)
+
+**Five shapes.** Each grey line is one river's mean profile; the coloured line is the cluster mean. Clustering on profile shape gives five groups:
+
+| Cluster | Shape | Rivers |
+|---|---|---|
+| C1 | flashy, peak on the same day | 140 |
+| C2 | peak the next day | 417 |
+| C3 | peak the next day, weaker | 241 |
+| C4 | delayed, with a long tail | 197 |
+| C5 | little response: groundwater-fed or reservoir-controlled | 100 |
+
+![Mean profile of each cluster](../man/figures/river3_clusters.png)
+
+**Where the clusters are.** C1 (flashy) sits in the western uplands and in urban London; C2 is everywhere; C3 is mostly the Midlands, East Anglia and eastern Scotland; C4 (delayed) is Wales, the Welsh Marches and the Southwest. C5 is the southern and eastern chalk (75 rivers with BFIHOST above 0.7), plus 11 reservoir outflows such as Clywedog, Tryweryn, Vyrnwy and the North Tyne below Kielder.
+
+![The rivers of each cluster on the map](../man/figures/river4_cluster_map.png)
+
+**What sets the shape.** Geology sets the strength: coupling falls as the share of flow from groundwater (BFIHOST) rises (Spearman ρ = −0.59). Size sets the delay: bigger catchments respond later (ρ = 0.47 between catchment area and mean peak lag). Colours are the clusters above.
+
+![Peak r against BFIHOST, and peak lag against catchment area](../man/figures/river5_drivers.png)
+
+**Comparison with pyspi.** pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the lifeTimes clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). lifeTimes reports a few readable features (lag, strength) and tests them against units that share an environment.
+
+![The rivers in pyspi space, coloured by cluster](../man/figures/river6_pyspi.png)
+
+**Clusters and seasons.** `prewhiten = TRUE` separates real coupling from the persistence of rain spells. Left: mean peak r per season for each cluster. Right: the share of each cluster's rivers by the season in which they couple hardest (χ² = 173, p < 10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in spring and summer, dry soils absorb the rain. The flashy cluster (C1) stays coupled all year, and a third of its rivers peak in summer, when storms still reach the channel. C5 almost stops responding in summer and peaks in autumn, when groundwater and reservoirs refill.
+
+![Coupling by season for each cluster](../man/figures/river7_cluster_season.png)
+
+**When rain drives flow hardest.** Each river is drawn in the panel of its strongest season; point size is how far that season's peak r sits above the river's mean over the four seasons. Most rivers (667) couple hardest in winter. Autumn (242) dominates in Scotland and on the chalk of the southeast, summer (165) in urban and northeastern rivers, and spring (21) almost nowhere.
+
+![Season of strongest coupling for each river](../man/figures/river8_seasons_map.png)
+
+**Is coupling changing?** Season-adjusted trend in peak r per decade, 1970–2024, for 917 rivers with near-complete records. Large points are significant at a false discovery rate of 5%: 75 rivers are strengthening and 20 weakening. Coupling is strengthening in Scotland and weakly weakening in the southeast. Most of the largest single changes are at reservoir-regulated or chalk rivers, where water management changed rather than rain.
+
+![Trend in coupling, 1970–2024](../man/figures/river9_trend_map.png)
+
+**How far does one river predict another?** Daily flow, 1995–2024, for 1,053 rivers: about 550,000 pairs of gauges on different rivers. Left: median correlation (band: interquartile range) against distance, for wet or dry spells (log flow against its normal for the day of the year) and for daily rises and falls (day-to-day change in log flow). Spells stay correlated above 0.5 out to 178 km; daily changes only to 59 km. Right: daily changes by season. The range is 88 km in winter, when rain comes in large fronts, and 33 km in summer, when storms are local. The nearest gauge on another river is typically 6 km away and correlates at r = 0.77; each river's best neighbour explains about 74% of its daily variation. Where one of a nearby pair leads by a day or two, it is the western one two times in three: weather moves east.
+
+![Correlation between rivers against distance, overall and by season](../man/figures/river10_neighbours.png)
+
+**Where neighbours fail.** For each river, the mean over its neighbours within 60 km of the observed correlation minus the typical correlation at that distance. Blue rivers are predicted better than distance alone suggests: the wet west, where rivers share the same frontal rain. Pink rivers are predicted worse: chalk streams, urban rivers and, worst of all, reservoir outflows (Clywedog, Tryweryn, the North Tyne below Kielder, the Lower Bann below Lough Neagh), whose flow is set by groundwater or dam releases rather than by the rain their neighbours get. Some close pairs are a tributary and the river it feeds; without catchment boundaries these are not separated out.
+
+![How much better or worse each river is predicted by its neighbours than distance suggests](../man/figures/river11_exceptions_map.png)
+

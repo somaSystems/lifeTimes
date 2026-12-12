@@ -12,7 +12,10 @@
 #'
 #' Pairs are aligned on real time: y of unit i at time t is paired with x of
 #' unit j at the same time t, so a shared stimulus or drift is kept in the
-#' null. Only the time range the two units share is used.
+#' null. Only the time range the two units share is used. With
+#' `remove_shared`, each unit's series is residualised first (as in
+#' [ccf_profiles()]), and the null pairs residual y of one unit with residual
+#' x of another.
 #'
 #' @inheritParams ccf_profiles
 #' @param strata columns within which units are permuted; default `groups`.
@@ -20,7 +23,7 @@
 #' @param n_rep number of replicates
 #' @param seed an integer for reproducibility; the caller's random number
 #'   state is restored afterwards. `NULL` uses the current state.
-#' @param ... `lag_max`, `method`, `transform`, `time_step`, `min_obs`, `prewhiten`, as in
+#' @param ... `lag_max`, `method`, `transform`, `time_step`, `min_obs`, `prewhiten`, `remove_shared`, as in
 #'   [ccf_profiles()]. Use the same values as for the observed profiles.
 #' @return the features (as [ccf_features()]) of the permuted pairs, with
 #'   columns `rep`, `donor` (the unit whose x was used), `self` (the unit
@@ -33,7 +36,7 @@
 #' @export
 ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_rep = 100, seed = NULL, ...) {
   args <- list(...)
-  allowed <- c("lag_max", "method", "transform", "time_step", "min_obs", "prewhiten")
+  allowed <- c("lag_max", "method", "transform", "time_step", "min_obs", "prewhiten", "remove_shared")
   if (length(args) && (is.null(names(args)) || any(!names(args) %in% allowed))) {
     stop("Arguments in `...` must be named, from: ", paste(allowed, collapse = ", "), ".", call. = FALSE)
   }
@@ -41,6 +44,7 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
   transform <- match.arg(args$transform, c("none", "detrend", "diff"))
   min_obs <- if (is.null(args$min_obs)) 10 else args$min_obs
   prewhiten <- lt_check_prewhiten(if (is.null(args$prewhiten)) FALSE else args$prewhiten)
+  remove_shared <- lt_check_remove_shared(args$remove_shared, data)
   if (!is.numeric(n_rep) || length(n_rep) != 1 || n_rep < 1 || n_rep != round(n_rep)) {
     stop("`n_rep` must be one positive whole number.", call. = FALSE)
   }
@@ -50,8 +54,8 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
     for (s in strata) if (anyNA(data[[s]])) stop("Strata column `", s, "` has missing values.", call. = FALSE)
   }
   # same checks, grid and lag_max as ccf_profiles(); warnings shown, messages not
-  prep <- suppressMessages(lt_prepare(data, pairs, unit, time, unique(c(groups, strata)), args$time_step,
-                                      transform, min_obs))
+  prep <- suppressMessages(lt_prepare(data, pairs, unit, time, unique(c(groups, strata, remove_shared)),
+                                      args$time_step, transform, min_obs, remove_shared = remove_shared))
   L <- suppressWarnings(lt_lag_max(args$lag_max, prep$n_grid, min_obs))
   g <- suppressMessages(suppressWarnings(lt_grids(data, prep$chk, time, prep$vars, args$time_step)))
   t0 <- vapply(g$series, `[[`, numeric(1), "t0")
@@ -129,8 +133,21 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
         d <- donor[k]
         lo <- max(start[i], start[d])
         hi <- min(start[i] + len[i], start[d] + len[d]) - 1
-        y <- lt_transform(prep$raw[[i]][(lo - start[i] + 1):(hi - start[i] + 1), pr$y[j]], transform)
-        x <- lt_transform(prep$raw[[d]][(lo - start[d] + 1):(hi - start[d] + 1), pr$x[j]], transform)
+        if (is.null(remove_shared)) {
+          y <- lt_transform(prep$raw[[i]][(lo - start[i] + 1):(hi - start[i] + 1), pr$y[j]], transform)
+          x <- lt_transform(prep$raw[[d]][(lo - start[d] + 1):(hi - start[d] + 1), pr$x[j]], transform)
+        } else { # residual series (already transformed); "diff" loses the first row of each unit
+          sl <- function(u, v) {
+            o <- nrow(prep$raw[[u]]) - nrow(prep$series[[u]])
+            rr <- ((lo - start[u] + 1):(hi - start[u] + 1)) - o
+            prep$series[[u]][rr[rr >= 1], v]
+          }
+          y <- sl(i, pr$y[j])
+          x <- sl(d, pr$x[j])
+          n <- min(length(y), length(x))
+          y <- utils::tail(y, n)
+          x <- utils::tail(x, n)
+        }
         if (sum(!is.na(y) & !is.na(x)) >= min_obs) {
           pw <- lt_prewhiten(y, x, prewhiten)
           cc <- lt_ccf_pair(pw$y, pw$x, L, method, min_obs)
@@ -173,7 +190,8 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
   rownames(out) <- NULL
   out <- lt_set_settings(out, list(unit = unit, groups = prep$groups, step = prep$step, lag_max = L,
                                    method = method, transform = transform, min_obs = min_obs,
-                                   time_step = args$time_step, prewhiten = prewhiten))
+                                   time_step = args$time_step, prewhiten = prewhiten,
+                                   remove_shared = remove_shared))
   attr(out, "strata") <- strata
   attr(out, "n_rep") <- as.integer(n_rep)
   out
@@ -190,7 +208,8 @@ ccf_null <- function(data, pairs, unit, time, groups = NULL, strata = groups, n_
 #'
 #' @param features output of [ccf_features()]
 #' @param null output of [ccf_null()] with the same data and settings (a
-#'   mismatch in `lag_max`, `method`, `transform`, `min_obs` or time step is
+#'   mismatch in `lag_max`, `method`, `transform`, `min_obs`, `prewhiten`,
+#'   `remove_shared` or time step is
 #'   an error)
 #' @param feature the feature to compare, e.g. `"peak_r"`, `"r0"`, `"asym"`
 #' @param by group columns to summarise within (default: none, i.e. per pair)
@@ -217,10 +236,16 @@ ccf_compare <- function(features, null, feature = "peak_r", by = NULL, stat = me
     stop("`features` must come from ccf_features() and `null` from ccf_null().", call. = FALSE)
   }
   if (!identical(unit, attr(null, "unit"))) stop("`features` and `null` use different unit columns.", call. = FALSE)
-  for (nm in c("lag_max", "method", "transform", "min_obs", "step", "prewhiten")) {
+  for (nm in c("lag_max", "method", "transform", "min_obs", "step", "prewhiten", "remove_shared")) {
     a <- attr(features, nm)
     b <- attr(null, nm)
-    if (!is.null(a) && !is.null(b) && (if (nm == "prewhiten") !identical(a, b) else !isTRUE(all.equal(a, b)))) {
+    if (nm == "remove_shared" && !identical(a, b)) {
+      stop("`features` (remove_shared = ", if (is.null(a)) "NULL" else paste(a, collapse = "+"), ") and `null` (",
+           "remove_shared = ", if (is.null(b)) "NULL" else paste(b, collapse = "+"),
+           ") were computed with different remove_shared.", call. = FALSE)
+    }
+    if (nm != "remove_shared" && !is.null(a) && !is.null(b) &&
+        (if (nm == "prewhiten") !identical(a, b) else !isTRUE(all.equal(a, b)))) {
       stop("`features` (", nm, " = ", format(a), ") and `null` (", nm, " = ", format(b),
            ") were computed with different ", nm, ".", call. = FALSE)
     }

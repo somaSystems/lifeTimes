@@ -37,7 +37,7 @@ Must be constant within units.}
 \item{seed}{an integer for reproducibility; the caller's random number
 state is restored afterwards. `NULL` uses the current state.}
 
-\item{...}{`lag_max`, `method`, `transform`, `time_step`, `min_obs`, `prewhiten`, as in
+\item{...}{`lag_max`, `method`, `transform`, `time_step`, `min_obs`, `prewhiten`, `remove_shared`, as in
 [ccf_profiles()]. Use the same values as for the observed profiles.}
 }
 \value{
@@ -57,7 +57,10 @@ the same history (same treatment, same imaging session...).
 \details{
 Pairs are aligned on real time: y of unit i at time t is paired with x of
 unit j at the same time t, so a shared stimulus or drift is kept in the
-null. Only the time range the two units share is used.
+null. Only the time range the two units share is used. With
+`remove_shared`, each unit's series is residualised first (as in
+[ccf_profiles()]), and the null pairs residual y of one unit with residual
+x of another.
 }
 \examples{
 nul <- ccf_null(rivers, flow ~ rainfall, unit = "key", time = "day",

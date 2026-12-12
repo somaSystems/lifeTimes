@@ -1,3 +1,11 @@
+# lifeTimes (development version)
+
+* `remove_shared` in `ccf_profiles()` and `ccf_null()`: removes the component
+  shared by units of a stratum (e.g. cells in a well) before correlating, by
+  regressing each unit on the leave-one-out stratum mean. Features report
+  how big the shared part was (`shared_r0`, `shared_r2_x`, `shared_r2_y`,
+  `shared_beta_x`, `shared_beta_y`).
+
 # lifeTimes 0.2.0
 
 A lean rewrite. The 0.1 interface (`lts_in()` and its summary tables) is at
@@ -18,6 +26,8 @@ tag `v0.1.1`.
   `ccf_null()` removes the autocorrelation of x before correlating, so a
   persistent driver does not create correlation at negative lags.
 * Bundled data: `rivers` (rainfall and flow, a positive control).
+* First CRAN release. Licence corrected to BSD 3-Clause in DESCRIPTION, to
+  match the LICENSE file and GitHub; URL and BugReports added.
 * Every output is defined in `docs/SPEC.md`; `AGENTS.md` lists the
   invariants, each of which has a test.
 
