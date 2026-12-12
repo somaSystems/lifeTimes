@@ -2,21 +2,18 @@
 
 <img src="man/figures/lifeTimesLogo.png" align="right" width="140" />
 
-[your words: the question lifeTimes answers, e.g. when one signal moves, how long until another follows, and how strongly?]
+Cross-correlation profiles and interpretable relationship features for paired time series, for example rainfall and river flow, or two signals in a tracked cell.
 
-[your words: why you built it, and who it is for.]
+lifeTimes does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
 
-For every unit (a cell, a river season) and every pair of variables, lifeTimes computes the cross-correlation: the correlation of y with x shifted by k time steps. The peak of that curve gives two readable numbers, the **lag** (how long y takes to follow x) and the **strength** (how closely it follows). It then tests whether that coupling is stronger than between units that share the same environment.
+1. puts the unit on an explicit time grid
+2. computes the cross-correlation function (CCF)
+3. reduces it to a few features with fixed definitions
+4. compares them with a null in which units are shuffled
 
-It needs only base R; plots use ggplot2 if installed.
+It has no dependencies beyond base R; the two plotting functions use ggplot2 if it is installed.
 
-## The idea in one figure
-
-Left: daily rain and flow for two rivers. Right: their cross-correlation. The West Okement (Dartmoor granite) answers every storm the same day: a tall, sharp peak at lag 0. The Dun (chalk) barely notices rain: a low, flat curve.
-
-![Rain and flow for two rivers, and their cross-correlation profiles](man/figures/river1_concept.png)
-
-A peak at lag k > 0 means x leads y by k steps.
+> Version 0.2 is a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
 
 ## Install
 
@@ -24,9 +21,7 @@ A peak at lag k > 0 means x leads y by k steps.
 remotes::install_github("somaSystems/lifeTimes", ref = "modernTimes")
 ```
 
-## Quick start
-
-`rivers` is a small bundled dataset: daily rain and flow for two catchments over many seasons.
+## Example: rainfall leads river flow
 
 ```r
 library(lifeTimes)
@@ -43,13 +38,69 @@ plot_ccf(p, facet = "season", colour = "catchment")
 plot_coupling(f, colour = "catchment", facet = "season")
 ```
 
-Rain reaches the gauge after about a day in the small Ash and two days in the Thames.
+Rain reaches the gauge after about a day in the small Ash catchment and two days in the Thames. This is a positive control with known physics, and it is one of the package's tests.
+
+## Rivers: how rain becomes flow
+
+lifeTimes measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
+
+**Rain and flow.** Left: daily rain (bars) and flow (line) over winter 2000–01, each scaled to its own maximum. Right: their profiles. The West Okement drains 13 km² of Dartmoor granite and jumps with every storm, so its profile has a tall, sharp peak at lag 0. The Dun at Hungerford drains 101 km² of chalk; rain soaks into the aquifer and the river barely notices, so its profile is low and flat.
+
+![Rain and flow for two rivers, and their cross-correlation profiles](man/figures/river1_concept.png)
+
+**Building up.** Left: the West Okement's profile for one season, winter 2000–01. Middle: all 118 of its seasons, 1990–2020 (grey), and their mean (blue). Right: the mean profile of every one of the 1,095 rivers (grey), with the West Okement in blue. Each river's mean profile is what gets clustered.
+
+![One season, every season of one river, every river](man/figures/river2_buildup.png)
+
+**Five shapes.** Each grey line is one river's mean profile; the coloured line is the cluster mean. Clustering on profile shape gives five groups:
+
+| Cluster | Shape | Rivers |
+|---|---|---|
+| C1 | flashy, peak on the same day | 140 |
+| C2 | peak the next day | 417 |
+| C3 | peak the next day, weaker | 241 |
+| C4 | delayed, with a long tail | 197 |
+| C5 | little response: groundwater-fed or reservoir-controlled | 100 |
+
+![Mean profile of each cluster](man/figures/river3_clusters.png)
+
+**Where the clusters are.** C1 (flashy) sits in the western uplands and in urban London; C2 is everywhere; C3 is mostly the Midlands, East Anglia and eastern Scotland; C4 (delayed) is Wales, the Welsh Marches and the Southwest. C5 is the southern and eastern chalk (75 rivers with BFIHOST above 0.7), plus 11 reservoir outflows such as Clywedog, Tryweryn, Vyrnwy and the North Tyne below Kielder.
+
+![The rivers of each cluster on the map](man/figures/river4_cluster_map.png)
+
+**What sets the shape.** Geology sets the strength: coupling falls as the share of flow from groundwater (BFIHOST) rises (Spearman ρ = −0.59). Size sets the delay: bigger catchments respond later (ρ = 0.47 between catchment area and mean peak lag). Colours are the clusters above.
+
+![Peak r against BFIHOST, and peak lag against catchment area](man/figures/river5_drivers.png)
+
+**Comparison with pyspi.** pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the lifeTimes clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). lifeTimes reports a few readable features (lag, strength) and tests them against units that share an environment.
+
+![The rivers in pyspi space, coloured by cluster](man/figures/river6_pyspi.png)
+
+**Clusters and seasons.** `prewhiten = TRUE` separates real coupling from the persistence of rain spells. Left: mean peak r per season for each cluster. Right: the share of each cluster's rivers by the season in which they couple hardest (χ² = 173, p < 10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in spring and summer, dry soils absorb the rain. The flashy cluster (C1) stays coupled all year, and a third of its rivers peak in summer, when storms still reach the channel. C5 almost stops responding in summer and peaks in autumn, when groundwater and reservoirs refill.
+
+![Coupling by season for each cluster](man/figures/river7_cluster_season.png)
+
+**When rain drives flow hardest.** Each river is drawn in the panel of its strongest season; point size is how far that season's peak r sits above the river's mean over the four seasons. Most rivers (667) couple hardest in winter. Autumn (242) dominates in Scotland and on the chalk of the southeast, summer (165) in urban and northeastern rivers, and spring (21) almost nowhere.
+
+![Season of strongest coupling for each river](man/figures/river8_seasons_map.png)
+
+**Is coupling changing?** Season-adjusted trend in peak r per decade, 1970–2024, for 917 rivers with near-complete records. Large points are significant at a false discovery rate of 5%: 75 rivers are strengthening and 20 weakening. Coupling is strengthening in Scotland and weakly weakening in the southeast. Most of the largest single changes are at reservoir-regulated or chalk rivers, where water management changed rather than rain.
+
+![Trend in coupling, 1970–2024](man/figures/river9_trend_map.png)
+
+**How far does one river predict another?** Daily flow, 1995–2024, for 1,053 rivers: about 550,000 pairs of gauges on different rivers. Left: median correlation (band: interquartile range) against distance, for wet or dry spells (log flow against its normal for the day of the year) and for daily rises and falls (day-to-day change in log flow). Spells stay correlated above 0.5 out to 178 km; daily changes only to 59 km. Right: daily changes by season. The range is 88 km in winter, when rain comes in large fronts, and 33 km in summer, when storms are local. The nearest gauge on another river is typically 6 km away and correlates at r = 0.77; each river's best neighbour explains about 74% of its daily variation. Where one of a nearby pair leads by a day or two, it is the western one two times in three: weather moves east.
+
+![Correlation between rivers against distance, overall and by season](man/figures/river10_neighbours.png)
+
+**Where neighbours fail.** For each river, the mean over its neighbours within 60 km of the observed correlation minus the typical correlation at that distance. Blue rivers are predicted better than distance alone suggests: the wet west, where rivers share the same frontal rain. Pink rivers are predicted worse: chalk streams, urban rivers and, worst of all, reservoir outflows (Clywedog, Tryweryn, the North Tyne below Kielder, the Lower Bann below Lough Neagh), whose flow is set by groundwater or dam releases rather than by the rain their neighbours get. Some close pairs are a tributary and the river it feeds; without catchment boundaries these are not separated out.
+
+![How much better or worse each river is predicted by its neighbours than distance suggests](man/figures/river11_exceptions_map.png)
 
 ## Is it real?
 
 Two things make a cross-correlation look stronger than it is.
 
-**Shared environment.** Two units can move together because both respond to the same thing (the same stimulus, the same weather), not because one drives the other. `ccf_null()` pairs each unit's y with the x of *another* unit from the same stratum, and `ccf_compare()` asks whether units are more coupled to themselves than to their neighbours:
+**Shared environment.** Neighbouring rivers get much the same rain, so a river can look coupled to rain that is not really "its own". `ccf_null()` pairs each unit's y with the x of *another* unit from the same stratum, and `ccf_compare()` asks whether units are more coupled to themselves than to their neighbours:
 
 ```r
 nul <- ccf_null(rivers, flow ~ rainfall, unit = "key", time = "day",
@@ -57,11 +108,7 @@ nul <- ccf_null(rivers, flow ~ rainfall, unit = "key", time = "day",
 ccf_compare(f, nul, "peak_r", by = "catchment")
 ```
 
-In ERK and AKT biosensor tracks, each cell's own coupling (blue) is strong; paired with another cell from the same well (grey), it disappears. The coupling is inside each cell.
-
-![ERK–AKT correlation per cell, observed and shuffled](man/figures/erk_coupling.png)
-
-To take the shared part out instead of testing against it, `remove_shared = "well"` regresses each unit on the mean of the other units in its stratum and correlates what is left. `ccf_features()` then reports how much was shared (`shared_r0`, `shared_r2_x`, `shared_r2_y`). In the ERK–AKT cells only 1–5% of each signal is shared with the well, so the coupling barely changes.
+To take the shared part out instead of testing against it, `remove_shared = "region"` (any column grouping units that share an environment) regresses each unit on the mean of the other units in its group and correlates what is left. `ccf_features()` reports how much was shared (`shared_r0`, `shared_r2_x`, `shared_r2_y`). For UK rivers grouped by hydrometric area, about 90% of daily rain is shared with the area, and a river's own deviation in rain still drives its own deviation in flow (peak r about 0.3).
 
 **Slow, persistent series.** Two independent series that each change slowly correlate by chance. Share of independent AR(1) pairs (90 points) with a "significant" lag-0 correlation at the 5% level ([script](docs/false_positives.R)):
 
@@ -74,30 +121,9 @@ To take the shared part out instead of testing against it, `remove_shared = "wel
 
 `prewhiten = TRUE` filters out each series' own persistence before correlating.
 
-## Case study: cells
-
-ERK and AKT biosensor tracks from MCF10A cells under six growth factors and a starved control (Jacques et al. 2021); 5,661 cells. After pre-whitening, ERK and AKT move together within the same 5-minute frame: median lag-0 r is about 0.6 for the EGFR ligands (EGF, BTC, EPR), 0.5 for HGF and the control, and 0.33 for HRG and IGF. The swap null removes it (figure above).
-
-## Case study: rivers
-
-Daily rain and flow for 1,095 UK rivers, 1990–2020. Each river's mean profile falls into one of five shapes, from flashy (same-day peak) to groundwater-fed (almost no response).
-
-![Mean profile of each cluster](man/figures/river3_clusters.png)
-
-The shapes follow geology and size: flashy rivers in the western uplands, delayed ones in Wales and the Southwest, unresponsive ones on the southern chalk and below reservoirs.
-
-![The rivers of each cluster on the map](man/figures/river4_cluster_map.png)
-
-pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the lifeTimes clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). lifeTimes reports a few readable features (lag, strength) and tests them against units that share an environment.
-
-![The rivers in pyspi space, coloured by cluster](man/figures/river6_pyspi.png)
-
-The full story (seasons, trends, how far one river predicts its neighbours): [docs/rivers.md](docs/rivers.md).
-
 ## More
 
 - [docs/definitions.md](docs/definitions.md): the time grid, estimators, features and null, in plain terms.
 - [docs/SPEC.md](docs/SPEC.md): the exact definition of every output.
 - [docs/DEVLOG.md](docs/DEVLOG.md): decisions.
 - [AGENTS.md](AGENTS.md): the scientific invariants and checks required for changes.
-- Version 0.2 is a lean rewrite; the 0.1 interface (`lts_in()`) is at tag `v0.1.1`.
