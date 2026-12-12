@@ -14,7 +14,8 @@ ccf_profiles(
   method = c("pearson", "ccf"),
   transform = c("none", "detrend", "diff"),
   time_step = NULL,
-  min_obs = 10
+  min_obs = 10,
+  prewhiten = FALSE
 )
 }
 \arguments{
@@ -47,6 +48,13 @@ unit and variable) or `"diff"` (first differences on the grid).}
 are present is dropped, with a warning. Also the minimum number of
 complete pairs for a lag to have a Pearson r, and to be eligible as the
 peak in [ccf_features()].}
+
+\item{prewhiten}{`FALSE` (default), `TRUE` or a whole number. Removes the
+autocorrelation of x before correlating: an autoregressive model is
+fitted to x in each (unit, pair), by Yule-Walker with the order chosen by
+AIC (`TRUE`, up to 10) or fixed (a number), and the same filter is applied
+to x and to y. Without it, a persistent x (rain in wet spells) gives
+correlation at negative lags and widens peaks. Applied after `transform`.}
 }
 \value{
 a data frame of class `ccf_profiles`, one row per (unit, pair,
