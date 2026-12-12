@@ -57,7 +57,7 @@ nul <- ccf_null(rivers, flow ~ rainfall, unit = "key", time = "day",
 ccf_compare(f, nul, "peak_r", by = "catchment")
 ```
 
-To take the shared part out instead of testing against it, `remove_shared = "well"` regresses each unit on the mean of the other units in its stratum and correlates what is left. `ccf_features()` then reports how much was shared (`shared_r0`, `shared_r2_x`, `shared_r2_y`).
+To take the shared part out instead of testing against it, `remove_shared = "region"` (any column grouping units that share an environment) regresses each unit on the mean of the other units in its group and correlates what is left. `ccf_features()` reports how much was shared (`shared_r0`, `shared_r2_x`, `shared_r2_y`). For UK rivers grouped by hydrometric area, about 90% of daily rain is shared with the area, and a river's own deviation in rain still drives its own deviation in flow (peak r about 0.3).
 
 **Slow, persistent series.** Two independent series that each change slowly correlate by chance. Share of independent AR(1) pairs (90 points) with a "significant" lag-0 correlation at the 5% level ([script](docs/false_positives.R)):
 
