@@ -17,7 +17,8 @@ ccf_compare(
 \item{features}{output of [ccf_features()]}
 
 \item{null}{output of [ccf_null()] with the same data and settings (a
-mismatch in `lag_max`, `method`, `transform`, `min_obs` or time step is
+mismatch in `lag_max`, `method`, `transform`, `min_obs`, `prewhiten`,
+`remove_shared` or time step is
 an error)}
 
 \item{feature}{the feature to compare, e.g. `"peak_r"`, `"r0"`, `"asym"`}

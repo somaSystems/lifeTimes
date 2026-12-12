@@ -15,7 +15,8 @@ ccf_profiles(
   transform = c("none", "detrend", "diff"),
   time_step = NULL,
   min_obs = 10,
-  prewhiten = FALSE
+  prewhiten = FALSE,
+  remove_shared = NULL
 )
 }
 \arguments{
@@ -44,6 +45,16 @@ unit and variable) or `"diff"` (first differences on the grid).}
 \item{time_step}{the sampling interval in the units of `as.numeric(time)`
 (days for Date, seconds for POSIXct). `NULL` infers it.}
 
+\item{remove_shared}{`NULL` (default) or column(s) defining strata of
+units that share an environment (e.g. `"well"`), constant within units.
+Removes the shared component before correlating: for each stratum,
+variable and time point, the mean of the *other* units of the stratum
+observed then (leave-one-out) is computed on the real time axis; each
+unit's series is regressed on it (with an intercept, so each unit has its
+own response size) and the residual is kept. Applied after `transform`
+and before `prewhiten`. Units in strata of fewer than 3 units get NA
+series, with a warning. The size of the shared part is kept: see Value.}
+
 \item{min_obs}{a (unit, pair) with fewer time points where both variables
 are present is dropped, with a warning. Also the minimum number of
 complete pairs for a lag to have a Pearson r, and to be eligible as the
@@ -59,7 +70,12 @@ correlation at negative lags and widens peaks. Applied after `transform`.}
 \value{
 a data frame of class `ccf_profiles`, one row per (unit, pair,
   lag): the unit and group columns, `pair`, `y`, `x`, `lag`, `lag_time`,
-  `r` and `n` (complete pairs at that lag).
+  `r` and `n` (complete pairs at that lag). With `remove_shared`, the
+  attribute `shared` holds, per unit and variable, `shared_r2` (share of the
+  series' variance explained by the leave-one-out stratum mean) and
+  `shared_beta` (the unit's response to it), and `shared_coupling` holds,
+  per (unit, pair), `raw_r0` and `raw_peak_r` computed without removal;
+  [ccf_features()] joins both in.
 }
 \description{
 For every unit and every pair `y ~ x`, places the unit on a time grid

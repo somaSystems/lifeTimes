@@ -12,7 +12,11 @@ kept profile must have all its lags)}
 }
 \value{
 a data frame with one row per (unit, pair): the unit and group
-  columns, `pair`, `y`, `x` and the features above.
+  columns, `pair`, `y`, `x` and the features above. When the profiles were
+  computed with `remove_shared`, also `raw_r0` and `raw_peak_r` (without
+  removal), `shared_r0` = `raw_r0` - `r0` (the part of the lag-0 coupling
+  that is shared), and `shared_r2_x`, `shared_r2_y`, `shared_beta_x`,
+  `shared_beta_y` (see [ccf_profiles()]).
 }
 \description{
 Reduces each (unit, pair) profile to features with fixed definitions

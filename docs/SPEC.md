@@ -83,6 +83,32 @@ prewhiten = FALSE)`
 variable) series have |cor(value, grid position)| > 0.5, a warning suggests
 `transform = "detrend"`: shared trends inflate CCFs at every lag.
 
+## 3a. Removing the shared component (`remove_shared`)
+
+`remove_shared` names column(s) that define strata of units sharing an
+environment (a well, an imaging session, a season and region). It is applied
+after the transform and before prewhitening.
+
+- Units are placed on one time axis: unit u starts at grid row
+  `round((t0_u - min t0) / step)`.
+- For each stratum, variable v and time t, the leave-one-out mean
+  m_{-u}(t) is the mean of v over the *other* units of the stratum observed at
+  t (NA if none).
+- Each unit's series is regressed on m_{-u}, with an intercept, over the time
+  points where both are present (at least 5, else all NA). The residual
+  replaces the series. The slope is `shared_beta` (the unit's response size)
+  and the R^2 is `shared_r2` (the share of the unit's variance that is shared).
+- Units in strata of fewer than 3 units get NA series, with a warning.
+- Profiles are also computed without removal; per (unit, pair) `raw_r0` and
+  `raw_peak_r` are kept, and features report `shared_r0 = raw_r0 - r0`.
+- `ccf_null()` with `remove_shared` residualises first, then permutes: null
+  pairs are residual y of unit i with residual x of unit j, aligned on real
+  time. `ccf_compare()` refuses features and null with different
+  `remove_shared`.
+
+Leave-one-out keeps a unit's own signal out of the mean it is regressed on;
+with n units per stratum, the plain mean would contain 1/n of the unit itself.
+
 ## 4. Estimators
 
 For the pair `y ~ x` and lag k (in steps):
