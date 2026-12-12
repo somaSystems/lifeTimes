@@ -10,3 +10,7 @@
 ^AGENTS\.md$
 ^man/figures/story.*\.png$
 ^man/figures/erk_coupling\.png$
+^man/figures/river.*\.png$
+^cran-comments\.md$
+^CRAN-SUBMISSION$
+^\.DS_Store$

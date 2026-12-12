@@ -2,14 +2,20 @@ Package: lifeTimes
 Type: Package
 Title: Cross-Correlation Profiles and Relationship Features for Paired Time Series
 Version: 0.2.0
-Authors@R: person("Lucas", "Dent", email = "dent.lucas@gmail.com", role = c("aut", "cre"))
-Description: For every unit (a cell, a track, a catchment-season) and every
-    pair of variables, places the unit on an explicit time grid, computes the
-    cross-correlation function, reduces it to a few features with fixed
-    definitions (peak lag, peak correlation, lead-lag asymmetry), and compares
-    them with a null in which units are shuffled within strata.
-License: MIT + file LICENSE
+Authors@R: person("Lucas", "Dent", email = "dent.lucas@gmail.com",
+    role = c("aut", "cre", "cph"))
+Description: Measures lead-lag coupling between paired time series measured
+    on many units, such as single cells, tracks or river catchments. Each unit
+    is placed on an explicit time grid, its cross-correlation function is
+    computed and reduced to features with fixed definitions (peak lag, peak
+    correlation and lead-lag asymmetry), and the features are compared with a
+    null in which units are shuffled within strata. Optional prewhitening
+    removes the autocorrelation of the leading series before correlating.
+License: BSD_3_clause + file LICENSE
+URL: https://github.com/somaSystems/lifeTimes
+BugReports: https://github.com/somaSystems/lifeTimes/issues
 Encoding: UTF-8
+Language: en-GB
 LazyData: true
 RoxygenNote: 7.3.1
 Depends:

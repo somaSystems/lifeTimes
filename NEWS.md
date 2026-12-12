@@ -18,6 +18,8 @@ tag `v0.1.1`.
   `ccf_null()` removes the autocorrelation of x before correlating, so a
   persistent driver does not create correlation at negative lags.
 * Bundled data: `rivers` (rainfall and flow, a positive control).
+* First CRAN release. Licence corrected to BSD 3-Clause in DESCRIPTION, to
+  match the LICENSE file and GitHub; URL and BugReports added.
 * Every output is defined in `docs/SPEC.md`; `AGENTS.md` lists the
   invariants, each of which has a test.
 
