@@ -57,11 +57,7 @@ nul <- ccf_null(rivers, flow ~ rainfall, unit = "key", time = "day",
 ccf_compare(f, nul, "peak_r", by = "catchment")
 ```
 
-In ERK and AKT biosensor tracks, each cell's own coupling (blue) is strong; paired with another cell from the same well (grey), it disappears. The coupling is inside each cell.
-
-![ERK–AKT correlation per cell, observed and shuffled](man/figures/erk_coupling.png)
-
-To take the shared part out instead of testing against it, `remove_shared = "well"` regresses each unit on the mean of the other units in its stratum and correlates what is left. `ccf_features()` then reports how much was shared (`shared_r0`, `shared_r2_x`, `shared_r2_y`). In the ERK–AKT cells only 1–5% of each signal is shared with the well, so the coupling barely changes.
+To take the shared part out instead of testing against it, `remove_shared = "well"` regresses each unit on the mean of the other units in its stratum and correlates what is left. `ccf_features()` then reports how much was shared (`shared_r0`, `shared_r2_x`, `shared_r2_y`).
 
 **Slow, persistent series.** Two independent series that each change slowly correlate by chance. Share of independent AR(1) pairs (90 points) with a "significant" lag-0 correlation at the 5% level ([script](docs/false_positives.R)):
 
@@ -73,10 +69,6 @@ To take the shared part out instead of testing against it, `remove_shared = "wel
 | 0.95 | 61% | 5% |
 
 `prewhiten = TRUE` filters out each series' own persistence before correlating.
-
-## Case study: cells
-
-ERK and AKT biosensor tracks from MCF10A cells under six growth factors and a starved control (Jacques et al. 2021); 5,661 cells. After pre-whitening, ERK and AKT move together within the same 5-minute frame: median lag-0 r is about 0.6 for the EGFR ligands (EGF, BTC, EPR), 0.5 for HGF and the control, and 0.33 for HRG and IGF. The swap null removes it (figure above).
 
 ## Case study: rivers
 
