@@ -14,6 +14,9 @@ tag `v0.1.1`.
   for observed-versus-null summaries.
 * No dependencies beyond base R (`stats`, `utils`); ggplot2 is suggested for
   the two plots.
+* `prewhiten = TRUE` (or a fixed AR order) in `ccf_profiles()` and
+  `ccf_null()` removes the autocorrelation of x before correlating, so a
+  persistent driver does not create correlation at negative lags.
 * Bundled data: `rivers` (rainfall and flow, a positive control).
 * Every output is defined in `docs/SPEC.md`; `AGENTS.md` lists the
   invariants, each of which has a test.

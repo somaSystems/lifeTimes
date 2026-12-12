@@ -29,7 +29,8 @@ positive control with known physics.
 ## 1. Inputs
 
 `ccf_profiles(data, pairs, unit, time, groups = NULL, lag_max = NULL,
-method = "pearson", transform = "none", time_step = NULL, min_obs = 10)`
+method = "pearson", transform = "none", time_step = NULL, min_obs = 10,
+prewhiten = FALSE)`
 
 - `data`: a data frame in long form, one row per unit per time point.
 - `pairs`: a formula `y ~ x`, a character string `"y ~ x"`, or a list of
@@ -99,7 +100,19 @@ For the pair `y ~ x` and lag k (in steps):
 - `n` is the number of complete pairs at each lag, reported for both methods.
 
 **Swap symmetry.** r for `x ~ y` at lag k equals r for `y ~ x` at lag −k,
-exactly, for both methods.
+exactly, for both methods, without pre-whitening (the filter comes from x, so
+swapping the pair changes it).
+
+**Pre-whitening** (`prewhiten`, applied after `transform`, per (unit, pair)).
+`FALSE`: none. Otherwise an AR(p) model is fitted to x by Yule-Walker
+(`stats::ar.yw`, missing values passed, mean removed), with p chosen by AIC up
+to `min(10, n_x %/% 10)` (`TRUE`) or fixed (a whole number). The filter
+`z(t) - sum_i phi_i z(t - i)` is applied to centred x and to centred y; the
+first p points and the p points after a missing value become NA. A constant x
+or fewer than 10 present values: no filter. The x residuals are close to white
+noise, so r(k) then estimates the response of y to an unexpected pulse of x,
+without the echo a persistent x gives at negative and neighbouring lags. The
+setting is an attribute and `ccf_compare()` refuses a mismatch.
 
 **lag_max.** One value for the whole dataset, so that profiles are comparable.
 Default: `min(floor(10 * log10(n_med / 2)), floor(n_med / 4))` with `n_med`
@@ -120,7 +133,7 @@ drift to outer lags, where few pairs make |r| large by chance.
 `ccf_profiles()` returns a data frame of class `ccf_profiles`, one row per
 (unit, pair, lag), with columns: the unit columns, the group columns, `pair`
 (`"y ~ x"`), `y`, `x`, `lag`, `lag_time` (= lag × step), `r`, `n`. Attributes:
-`unit`, `groups`, `step`, `lag_max`, `method`, `transform`, `min_obs`.
+`unit`, `groups`, `step`, `lag_max`, `method`, `transform`, `min_obs`, `prewhiten`.
 
 Row order of the input does not change the output. Output rows are sorted by
 unit (in order of first appearance after sorting the unit columns), pair (in
@@ -153,7 +166,7 @@ and `at_boundary = NA`.
 
 `ccf_null(data, pairs, unit, time, groups = NULL, strata = groups, n_rep = 100,
 seed = NULL, ...)` takes the same arguments as `ccf_profiles()` (`...` passes
-`lag_max`, `method`, `transform`, `time_step`, `min_obs`) and returns the
+`lag_max`, `method`, `transform`, `time_step`, `min_obs`, `prewhiten`) and returns the
 features of permuted pairs with extra columns `rep`, `donor`, `self` and
 `n_overlap`.
 

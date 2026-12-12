@@ -8,3 +8,5 @@
 ^data-raw$
 ^docs$
 ^AGENTS\.md$
+^man/figures/story.*\.png$
+^man/figures/erk_coupling\.png$
