@@ -94,7 +94,7 @@ lifeTimes measures how two time series are coupled. Each unit (here, one river i
 
 ![Peak r against BFIHOST, and peak lag against catchment area](man/figures/river5_drivers.png)
 
-**An independent check.** To test the clusters without lifeTimes, we computed 206 pairwise statistics per river with pyspi (Cliff, Fulcher et al. 2023) and took the first two principal components (27% and 25% of the variance). Coloured by the lifeTimes clusters, the rivers fall in the same order.
+**Comparison with pyspi.** pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the lifeTimes clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). lifeTimes reports a few readable features (lag, strength) and tests them against units that share an environment.
 
 ![The rivers in pyspi space, coloured by cluster](man/figures/river6_pyspi.png)
 
