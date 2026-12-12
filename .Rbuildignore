@@ -13,3 +13,5 @@
 ^cran-comments\.md$
 ^CRAN-SUBMISSION$
 ^\.DS_Store$
+^man/figures/.*\.svg$
+^man/figures/lifeTimes_wordmark\.png$
