@@ -1,4 +1,4 @@
-suppressMessages({library(data.table); library(parallel); library(reverb)})
+suppressMessages({library(data.table); library(parallel); library(reverbr)})
 d <- fread("/Users/lucasdent/Documents/Untold_Labs/Collaborations/reverb_claude/data_erk_codex/raw/mendeley/data_forCNN/ErkAkt_6GF_len240_repl2/dataset.csv")
 ids <- tstrsplit(d$ID, "_"); meta <- data.table(cell = d$ID, rep = ids[[1]], gf = ids[[2]], well = paste(ids[[1]], ids[[2]], ids[[3]], sep = "_"))
 E <- as.matrix(d[, grep("^ERK_", names(d)), with = FALSE]); A <- as.matrix(d[, grep("^AKT_", names(d)), with = FALSE]); rm(d)

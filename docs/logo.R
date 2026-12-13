@@ -15,7 +15,7 @@ hexdraw <- function(bg, border, tri, trifill, wave, wavefill, word, s = 1) {
     grid.lines(tx, ty, default.units = "native", gp = gpar(col = tri, lwd = 9 * s, linejoin = "round", lineend = "round"))
     grid.lines(gx, gy, default.units = "native", gp = gpar(col = wave, lwd = 9 * s, lineend = "round"))
   }
-  grid.text("reverb", 0.5, 0.39, default.units = "native", gp = gpar(fontfamily = "Charter", fontsize = 52 * s, col = word))
+  grid.text("reverbr", 0.5, 0.39, default.units = "native", gp = gpar(fontfamily = "Charter", fontsize = 52 * s, col = word))
   popViewport()
 }
 al <- function(col, a) grDevices::adjustcolor(col, alpha.f = a)

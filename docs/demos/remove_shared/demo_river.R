@@ -1,4 +1,4 @@
-suppressMessages({library(data.table); library(reverb)})
+suppressMessages({library(data.table); library(reverbr)})
 d <- fread(cmd = "gzip -dc /Users/lucasdent/Documents/Untold_Labs/Collaborations/reverb_claude/data_river_nrfa/combined.csv.gz")
 d <- d[(date >= as.IDate("2000-12-01") & date <= as.IDate("2001-02-28")) | (date >= as.IDate("2001-06-01") & date <= as.IDate("2001-08-31"))]
 d[, season := fifelse(month(date) %in% c(12, 1, 2), "winter", "summer")][, syear := 2000L][, area := station %/% 1000]

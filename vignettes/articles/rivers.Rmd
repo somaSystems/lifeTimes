@@ -10,7 +10,7 @@ This example uses daily rainfall and river flow from the [UK National River Flow
 
 Two catchments of the same size (13 km²), at the same scale. Left: the West Okement, granite moor on Dartmoor. Right: Ewelme Brook, chalk farmland in the Chilterns. White line: catchment boundary; dot: flow gauge; bar: 1 km. Sentinel-2, summer 2025 (contains modified Copernicus Sentinel data 2025); boundaries from the UK National River Flow Archive.
 
-reverb measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
+reverbr measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
 
 ## Rain and flow
 
@@ -52,7 +52,7 @@ Geology sets the strength: coupling falls as the share of flow from groundwater 
 
 ## Comparison with pyspi
 
-pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the reverb clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). reverb reports a few readable features (lag, strength) and tests them against units that share an environment.
+pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the reverbr clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). reverbr reports a few readable features (lag, strength) and tests them against units that share an environment.
 
 ![The rivers in pyspi space, coloured by cluster](../reference/figures/river6_pyspi.png)
 

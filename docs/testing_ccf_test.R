@@ -1,4 +1,4 @@
-suppressMessages({library(data.table); library(reverb)})
+suppressMessages({library(data.table); library(reverbr)})
 d <- fread(cmd = "gzip -dc /Users/lucasdent/Documents/Untold_Labs/Collaborations/reverb_claude/data_river_nrfa/combined.csv.gz")[station %in% c(50005, 39065)]
 d <- d[date >= as.IDate("1990-12-01") & date <= as.IDate("2020-11-30")]
 m <- month(d$date); d[, season := c("winter","winter","spring","spring","spring","summer","summer","summer","autumn","autumn","autumn","winter")[m]]

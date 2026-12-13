@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-reverb computes cross-correlation profiles and features for paired biological time series. Read `docs/SPEC.md` before changing anything under `R/`. The statistical meaning of every output is part of the API.
+reverbr computes cross-correlation profiles and features for paired biological time series. Read `docs/SPEC.md` before changing anything under `R/`. The statistical meaning of every output is part of the API.
 
 ## Scientific invariants (each has a test; never weaken one silently)
 

@@ -1,4 +1,4 @@
 library(testthat)
-library(reverb)
+library(reverbr)
 
-test_check("reverb")
+test_check("reverbr")
