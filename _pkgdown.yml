@@ -47,3 +47,7 @@ articles:
 home:
   sidebar:
     structure: [links, license, citation, authors, dev]
+
+authors:
+  sidebar:
+    roles: [aut, cre, ctb]

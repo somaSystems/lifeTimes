@@ -8,6 +8,8 @@ Cross-correlation profiles and interpretable relationship features for paired ti
 
 **Two time series in → their coupling in time out:** how strongly they move together, and which leads by how long.
 
+reverbr grew out of discussions with Adam Tyson, Chris Bakal and Chris Dunsby.
+
 ![Daily rain and flow for one river, and its cross-correlation profile](man/figures/river0_ccf.png)
 
 One river, one winter: from raw data to a cross-correlation profile. Left: daily rain (bars) and flow (line) for the West Okement on Dartmoor, winter 2000–01, each scaled to its own maximum. Right: r(k), the correlation of flow k days later with today's rain. The tall bar at k = 0 says flow rises the same day it rains.

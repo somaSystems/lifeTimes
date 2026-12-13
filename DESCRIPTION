@@ -2,8 +2,12 @@ Package: reverbr
 Type: Package
 Title: Cross-Correlation Profiles and Relationship Features for Paired Time Series
 Version: 0.2.0
-Authors@R: person("Lucas", "Dent", email = "dent.lucas@gmail.com",
-    role = c("aut", "cre", "cph"))
+Authors@R: c(
+    person("Lucas", "Dent", email = "dent.lucas@gmail.com",
+           role = c("aut", "cre", "cph")),
+    person("Adam", "Tyson", role = "ctb"),
+    person("Chris", "Dunsby", role = "ctb"),
+    person("Chris", "Bakal", role = "ctb"))
 Description: Measures lead-lag coupling between paired time series measured
     on many units, such as single cells, tracks or river catchments. Each unit
     is placed on an explicit time grid, its cross-correlation function is
