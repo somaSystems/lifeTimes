@@ -1,8 +1,8 @@
-# reverb (development version)
+# reverbr (development version)
 
 * Renamed from lifeTimes: the package is for any pair of time series, not only
   biological ones. Function names are unchanged. A pkgdown website with
-  worked examples is at https://somasystems.github.io/lifeTimes/.
+  worked examples is at https://somasystems.github.io/reverbr/.
 * `ccf_test()`: tests a difference in a feature between two groups, paired
   (`pair_by`) or between independent units (`unit`), with a permutation test
   that can shuffle within blocks (`block`), on Fisher z by default. It warns

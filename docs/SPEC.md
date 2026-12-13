@@ -1,4 +1,4 @@
-# reverb 0.2 specification
+# reverbr 0.2 specification
 
 This document defines every output of the package. If the code and this
 document disagree, the code is wrong. Changing a definition here is an API

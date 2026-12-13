@@ -1,6 +1,6 @@
 ## Submission
 
-This is a new submission. reverb 0.2.0 is a rewrite of a package that has been on GitHub since 2021.
+This is a new submission. reverbr 0.2.0 is a rewrite of a package that has been on GitHub since 2021.
 
 ## Test environments
 

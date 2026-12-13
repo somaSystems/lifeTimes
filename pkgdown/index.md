@@ -1,4 +1,4 @@
-# reverb <img src="reference/figures/logo.png" align="right" width="140" />
+# reverbr <img src="reference/figures/logo.png" align="right" width="140" />
 
 <p class="lead">Cross-correlation profiles and interpretable relationship features for paired time series, for example rainfall and river flow, or two signals in a tracked cell.</p>
 
@@ -14,7 +14,7 @@ This example uses daily rainfall and river flow from the [UK National River Flow
 
 Two catchments of the same size (13 km²), at the same scale. Left: the West Okement, granite moor on Dartmoor. Right: Ewelme Brook, chalk farmland in the Chilterns. White line: catchment boundary; dot: flow gauge; bar: 1 km. Sentinel-2, summer 2025 (contains modified Copernicus Sentinel data 2025); boundaries from the UK National River Flow Archive.
 
-reverb does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
+reverbr does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
 
 1. puts the unit on an explicit time grid
 2. computes the cross-correlation function (CCF)
@@ -27,7 +27,7 @@ On this page: [How rain becomes flow](#how-rain-becomes-flow) · [Next](#next) �
 
 ## How rain becomes flow
 
-reverb measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
+reverbr measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
 
 ### Rain and flow
 
@@ -69,7 +69,7 @@ Geology sets the strength: coupling falls as the share of flow from groundwater 
 
 ### Comparison with pyspi
 
-pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the reverb clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). reverb reports a few readable features (lag, strength) and tests them against units that share an environment.
+pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the reverbr clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). reverbr reports a few readable features (lag, strength) and tests them against units that share an environment.
 
 ![The rivers in pyspi space, coloured by cluster](reference/figures/river6_pyspi.png)
 
@@ -113,13 +113,13 @@ For each river, the mean over its neighbours within 60 km of the observed correl
 ## Install
 
 ```r
-remotes::install_github("somaSystems/lifeTimes")
+remotes::install_github("somaSystems/reverbr")
 ```
 
 ## Example: rainfall leads river flow
 
 ```r
-library(reverb)
+library(reverbr)
 
 p <- ccf_profiles(rivers, flow ~ rainfall, unit = "key", time = "day",
                   groups = c("catchment", "season"))
@@ -135,4 +135,4 @@ plot_coupling(f, colour = "catchment", facet = "season")
 
 Rain reaches the gauge after about a day in the small Ash catchment and two days in the Thames. This is a positive control with known physics, and it is one of the package's tests.
 
-> reverb was called lifeTimes until version 0.2, a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
+> reverbr was called lifeTimes until version 0.2, a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.

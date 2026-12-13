@@ -1,6 +1,6 @@
 # Rain and flow over winter 2000-01, and their cross-correlation profiles, for a size-matched pair.
 # Usage: Rscript concept.R <examples csv> <out png>
-suppressMessages({library(data.table); library(ggplot2); library(patchwork); library(reverb)})
+suppressMessages({library(data.table); library(ggplot2); library(patchwork); library(reverbr)})
 a <- commandArgs(TRUE)
 FONT <- "Charter"; INK <- "#1A1A1A"; MID <- "#555555"; BLUE <- "#2563FF"; MOON <- "#7FA0FF"; RULE <- "#D0D0D0"
 th <- theme_minimal(base_size = 12, base_family = FONT) + theme(plot.background = element_rect(fill = "white", colour = NA),
