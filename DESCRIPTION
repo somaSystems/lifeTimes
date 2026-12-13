@@ -12,7 +12,7 @@ Description: Measures lead-lag coupling between paired time series measured
     null in which units are shuffled within strata. Optional prewhitening
     removes the autocorrelation of the leading series before correlating.
 License: BSD_3_clause + file LICENSE
-URL: https://github.com/somaSystems/lifeTimes
+URL: https://somasystems.github.io/lifeTimes/, https://github.com/somaSystems/lifeTimes
 BugReports: https://github.com/somaSystems/lifeTimes/issues
 Encoding: UTF-8
 Language: en-GB

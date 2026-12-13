@@ -1,0 +1,50 @@
+url: https://somasystems.github.io/lifeTimes/
+destination: _site
+
+template:
+  bootstrap: 5
+  bslib:
+    base_font: {google: "Source Serif 4"}
+    heading_font: {google: "Source Serif 4"}
+    code_font: {google: "JetBrains Mono"}
+    primary: "#2563FF"
+    link-color: "#2563FF"
+    navbar-bg: "#0F1B33"
+    body-color: "#1A1A1A"
+    font-size-base: 1.05rem
+
+navbar:
+  type: dark
+  structure:
+    left: [home, rivers, testing, articles, reference, news]
+    right: [search, github]
+  components:
+    home:
+      text: Home
+      href: index.html
+    rivers:
+      text: Rainfall and river flow
+      href: articles/rivers.html
+    testing:
+      text: Testing a difference
+      href: articles/testing.html
+    articles:
+      text: Articles
+      menu:
+      - text: Rainfall and river flow
+        href: articles/rivers.html
+      - text: Is it real?
+        href: articles/is-it-real.html
+      - text: Testing a difference
+        href: articles/testing.html
+
+articles:
+- title: Articles
+  contents:
+  - rivers
+  - is-it-real
+  - testing
+
+home:
+  sidebar:
+    structure: [links, license, citation, authors, dev]
