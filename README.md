@@ -1,10 +1,22 @@
 # reverb
 
-**Website, with worked examples: <https://somasystems.github.io/reverb/>**
+**Website, with worked examples: <https://somasystems.github.io/lifeTimes/>**
 
 <img src="man/figures/logo.png" align="right" width="140" />
 
 Cross-correlation profiles and interpretable relationship features for paired time series, for example rainfall and river flow, or two signals in a tracked cell.
+
+**Two time series in → their coupling in time out:** how strongly they move together, and which leads by how long.
+
+![Daily rain and flow for one river, and its cross-correlation profile](man/figures/river0_ccf.png)
+
+One river, one winter: from raw data to a cross-correlation profile. Left: daily rain (bars) and flow (line) for the West Okement on Dartmoor, winter 2000–01, each scaled to its own maximum. Right: r(k), the correlation of flow k days later with today's rain. The tall bar at k = 0 says flow rises the same day it rains.
+
+This example uses daily rainfall and river flow from the [UK National River Flow Archive](https://nrfa.ceh.ac.uk/) to compare the connection between rainfall and river flow in different rivers and catchments in the United Kingdom.
+
+![The West Okement and Ewelme Brook catchments from above](man/figures/river0_aerial.png)
+
+Two catchments of the same size (13 km²), at the same scale. Left: the West Okement, granite moor on Dartmoor. Right: Ewelme Brook, chalk farmland in the Chilterns. White line: catchment boundary; dot: flow gauge; bar: 1 km. Sentinel-2, summer 2025 (contains modified Copernicus Sentinel data 2025); boundaries from the UK National River Flow Archive.
 
 reverb does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
 
@@ -15,18 +27,12 @@ reverb does one thing. For every unit (a cell, a track, a catchment-season) and 
 
 It has no dependencies beyond base R; the two plotting functions use ggplot2 if it is installed.
 
-This example uses daily rainfall and river flow from the [UK National River Flow Archive](https://nrfa.ceh.ac.uk/) to compare the connection between rainfall and river flow in different rivers and catchments in the United Kingdom.
-
-![The West Okement and Ewelme Brook catchments from above](man/figures/river0_aerial.png)
-
-Two catchments of the same size (13 km²), at the same scale. Left: the West Okement, granite moor on Dartmoor. Right: Ewelme Brook, chalk farmland in the Chilterns. White line: catchment boundary; dot: flow gauge; bar: 1 km. Sentinel-2, summer 2025 (contains modified Copernicus Sentinel data 2025); boundaries from the UK National River Flow Archive.
-
 > reverb was called lifeTimes until version 0.2, a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
 
 ## Install
 
 ```r
-remotes::install_github("somaSystems/reverb")
+remotes::install_github("somaSystems/lifeTimes")
 ```
 
 ## Example: rainfall leads river flow

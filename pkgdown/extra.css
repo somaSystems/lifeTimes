@@ -1,0 +1,44 @@
+/* reverb site: white navbar with navy text, navy links with a soft lavender underline, larger lead */
+.navbar {
+  background-color: #FFFFFF !important;
+  border-bottom: 1px solid #E6E3F2;
+}
+.navbar .navbar-brand,
+.navbar .nav-link,
+.navbar .dropdown-toggle {
+  color: #0F1B33 !important;
+}
+.navbar .nav-link:hover,
+.navbar .nav-item.active .nav-link,
+.navbar .nav-link.active {
+  color: #6B4FC4 !important;
+}
+.navbar .nav-item.active .nav-link,
+.navbar .nav-link.active {
+  background-color: #F1ECFC !important;
+  border-radius: 4px;
+}
+.navbar .dropdown-menu .dropdown-item { color: #0F1B33; }
+.navbar .dropdown-menu .dropdown-item:hover { background-color: #F1ECFC; color: #6B4FC4; }
+.navbar .version { color: #6B6B80 !important; }
+
+a, a:visited {
+  color: #0F1B33;
+  text-decoration: underline;
+  text-decoration-color: #C9B8F0;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: #6B4FC4;
+  text-decoration-color: #9B7BE0;
+}
+.navbar a, .dropdown-item, .btn { text-decoration: none; }
+
+p.lead {
+  font-size: 1.35em;
+  line-height: 1.45;
+  color: #0F1B33;
+  margin-bottom: 1.2rem;
+}
+

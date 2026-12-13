@@ -1,4 +1,4 @@
-url: https://somasystems.github.io/reverb/
+url: https://somasystems.github.io/lifeTimes/
 destination: _site
 
 template:
@@ -7,14 +7,13 @@ template:
     base_font: {google: "Source Serif 4"}
     heading_font: {google: "Source Serif 4"}
     code_font: {google: "JetBrains Mono"}
-    primary: "#2563FF"
-    link-color: "#2563FF"
-    navbar-bg: "#0F1B33"
+    primary: "#0F1B33"
+    link-color: "#0F1B33"
     body-color: "#1A1A1A"
     font-size-base: 1.05rem
 
 navbar:
-  type: dark
+  type: light
   structure:
     left: [home, rivers, testing, articles, reference, news]
     right: [search, github]
