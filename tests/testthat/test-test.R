@@ -69,3 +69,14 @@ test_that("ccf_test works on ccf_features output", {
   expect_gt(res$n1, 10)
   expect_true(is.finite(res$p_t))
 })
+
+test_that("peak_r warns when peaks are scattered across lags, not when they agree", {
+  set.seed(6)
+  d <- data.frame(yr = rep(1:20, 2), season = rep(c("winter", "summer"), each = 20),
+                  peak_r = c(runif(20, 0.6, 0.8), runif(20, -0.3, 0.3)),
+                  peak_lag = c(sample(0:1, 20, TRUE), sample(-10:10, 20, TRUE)))
+  attr(d, "lag_max") <- 10
+  expect_warning(ccf_test(d, "peak_r", "season", pair_by = "yr", n_perm = 9, seed = 1), "'summer' looks like noise")
+  d$peak_lag[21:40] <- sample(1:2, 20, TRUE)
+  expect_no_warning(ccf_test(d, "peak_r", "season", pair_by = "yr", n_perm = 9, seed = 1))
+})

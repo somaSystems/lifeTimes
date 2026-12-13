@@ -17,6 +17,12 @@
 #'     compared with their neighbours.
 #' }
 #'
+#' When `feature` is `"peak_r"` and the peaks of a group are scattered
+#' across lags (interquartile range of `peak_lag` above half of `lag_max`),
+#' there is probably no real peak, and `peak_r` is the largest wiggle of
+#' noise, positive or negative. A warning then suggests `r0` or another
+#' fixed lag.
+#'
 #' Correlations are bounded, so by default they are analysed on Fisher's z
 #' scale (`atanh`); group means are reported back on the r scale.
 #'
@@ -67,6 +73,7 @@ ccf_test <- function(features, feature = "peak_r", contrast, levels = NULL, unit
   if (length(levels) != 2) stop("`contrast` must have exactly two levels (or give `levels`).", call. = FALSE)
   d <- features[!is.na(g) & g %in% levels & !is.na(features[[feature]]), , drop = FALSE]
   g <- as.character(d[[contrast]])
+  lt_warn_scattered_peaks(d, feature, g, levels, attr(features, "lag_max"))
   v <- d[[feature]]
   if (transform == "fisher") {
     if (any(abs(v) > 1)) stop("`transform = \"fisher\"` needs values in [-1, 1]; use transform = \"none\".", call. = FALSE)
@@ -156,4 +163,22 @@ print.ccf_test <- function(x, ...) {
 lt_safe_t <- function(x, y = NULL) {
   tryCatch(if (is.null(y)) stats::t.test(x) else stats::t.test(x, y),
            error = function(e) list(p.value = NA_real_, conf.int = c(NA_real_, NA_real_)))
+}
+
+#' Warn when peak_r is probably noise: peaks scattered across lags (internal)
+#' @noRd
+lt_warn_scattered_peaks <- function(d, feature, g, levels, lag_max) {
+  if (feature != "peak_r" || !"peak_lag" %in% names(d)) return(invisible())
+  if (is.null(lag_max)) lag_max <- max(abs(d$peak_lag), na.rm = TRUE)
+  for (lv in levels) {
+    lg <- d$peak_lag[g == lv]
+    lg <- lg[!is.na(lg)]
+    if (length(lg) < 4) next
+    q <- stats::quantile(lg, c(0.25, 0.75), names = FALSE)
+    if (q[2] - q[1] > lag_max / 2) {
+      warning("peak_r in '", lv, "' looks like noise: half its peaks lie between lag ", q[1], " and ", q[2],
+              ", spread across the window. Consider r0 (same-day) or another fixed lag.", call. = FALSE)
+    }
+  }
+  invisible()
 }

@@ -1,5 +1,5 @@
-suppressMessages({library(data.table); library(lifeTimes)})
-d <- fread(cmd = "gzip -dc /Users/lucasdent/Documents/Untold_Labs/Collaborations/lifeTimes_claude/data_river_nrfa/combined.csv.gz")
+suppressMessages({library(data.table); library(reverb)})
+d <- fread(cmd = "gzip -dc /Users/lucasdent/Documents/Untold_Labs/Collaborations/reverb_claude/data_river_nrfa/combined.csv.gz")
 d <- d[(date >= as.IDate("2000-12-01") & date <= as.IDate("2001-02-28")) | (date >= as.IDate("2001-06-01") & date <= as.IDate("2001-08-31"))]
 d[, season := fifelse(month(date) %in% c(12, 1, 2), "winter", "summer")][, syear := 2000L][, area := station %/% 1000]
 d <- d[d[, .N, by = .(station, season)][N >= 80], on = .(station, season)]

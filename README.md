@@ -1,10 +1,12 @@
-# lifeTimes
+# reverb
 
-<img src="man/figures/lifeTimesLogo.png" align="right" width="140" />
+**Website, with worked examples: <https://somasystems.github.io/reverb/>**
+
+<img src="man/figures/logo.png" align="right" width="140" />
 
 Cross-correlation profiles and interpretable relationship features for paired time series, for example rainfall and river flow, or two signals in a tracked cell.
 
-lifeTimes does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
+reverb does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
 
 1. puts the unit on an explicit time grid
 2. computes the cross-correlation function (CCF)
@@ -19,18 +21,18 @@ This example uses daily rainfall and river flow from the [UK National River Flow
 
 Two catchments of the same size (13 km²), at the same scale. Left: the West Okement, granite moor on Dartmoor. Right: Ewelme Brook, chalk farmland in the Chilterns. White line: catchment boundary; dot: flow gauge; bar: 1 km. Sentinel-2, summer 2025 (contains modified Copernicus Sentinel data 2025); boundaries from the UK National River Flow Archive.
 
-> Version 0.2 is a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
+> reverb was called lifeTimes until version 0.2, a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
 
 ## Install
 
 ```r
-remotes::install_github("somaSystems/lifeTimes", ref = "modernTimes")
+remotes::install_github("somaSystems/reverb")
 ```
 
 ## Example: rainfall leads river flow
 
 ```r
-library(lifeTimes)
+library(reverb)
 
 p <- ccf_profiles(rivers, flow ~ rainfall, unit = "key", time = "day",
                   groups = c("catchment", "season"))
@@ -48,7 +50,7 @@ Rain reaches the gauge after about a day in the small Ash catchment and two days
 
 ## Rivers: how rain becomes flow
 
-lifeTimes measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
+reverb measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
 
 **Rain and flow.** Left: daily rain (bars) and flow (line) over winter 2000–01, each scaled to its own maximum. Right: their profiles. Both catchments are 13 km². The West Okement runs off Dartmoor granite and jumps with every storm, so its profile has a tall, sharp peak at lag 0. Ewelme Brook is fed by chalk springs: rain soaks into the aquifer, the flow rises slowly all winter and ignores individual storms, so its profile is flat.
 
@@ -78,7 +80,7 @@ lifeTimes measures how two time series are coupled. Each unit (here, one river i
 
 ![Peak r against BFIHOST, and peak lag against catchment area](man/figures/river5_drivers.png)
 
-**Comparison with pyspi.** pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the lifeTimes clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). lifeTimes reports a few readable features (lag, strength) and tests them against units that share an environment.
+**Comparison with pyspi.** pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the reverb clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). reverb reports a few readable features (lag, strength) and tests them against units that share an environment.
 
 ![The rivers in pyspi space, coloured by cluster](man/figures/river6_pyspi.png)
 
@@ -131,35 +133,37 @@ To take the shared part out instead of testing against it, `remove_shared = "reg
 
 `ccf_test()` compares a feature between two groups and makes you say what the independent units are. Correlations are bounded, so it works on Fisher's z (`atanh`) and reports group means back as r. It gives a t-test and a permutation test side by side. The full script is [docs/testing.R](docs/testing.R).
 
+These examples use the same-day correlation, `r0`, rather than `peak_r`. When a river has no real peak, `peak_r` picks the biggest wiggle of noise, positive or negative, which splits a flat river's seasons into two clumps either side of zero. A fixed lag avoids that.
+
 **Is coupling different between summer and winter in one river?** Each river has about 30 winters and 30 summers. Pairing them by year (winter 2005 with summer 2005) lets differences between years cancel.
 
 ```r
 f <- ccf_features(p)  # profiles with groups = c("station", "season", "syear")
-ccf_test(f[f$station == 50005, ], "peak_r", contrast = "season",
+ccf_test(f[f$station == 50005, ], "r0", contrast = "season",
          levels = c("winter", "summer"), pair_by = "syear")
 #> paired by syear: t-test and 9999 sign flips, on Fisher z
-#>  level1 level2 n1 mean1 mean2 estimate conf_low conf_high      p_t p_perm
-#>  winter summer 28 0.733 0.600    0.243    0.131     0.356 0.000136  2e-04
+#>  level1 level2 n1 mean1 mean2 estimate conf_low conf_high     p_t p_perm
+#>  winter summer 28 0.731 0.505    0.375    0.258     0.491 4.6e-07  1e-04
 ```
 
-![Peak r in winter and summer, one point per year, joined by year](man/figures/river12_paired_seasons.png)
+![Same-day r in winter and summer, one point per year, joined by year](man/figures/river12_paired_seasons.png)
 
-Grey lines join the winter and summer of the same year. The West Okement couples less in summer, when dry soils absorb some of the rain (28 years, p = 0.0001). Ewelme Brook barely responds in either season (29 years, p = 0.19); its peak r jumps between small positive and negative values because there is no real peak to find.
+Grey lines join the winter and summer of the same year. The West Okement couples less in summer, when dry soils absorb some of the rain (28 years, p < 0.001). Ewelme Brook barely responds in either season (29 years, p = 0.13).
 
-**Are groundwater-fed rivers less coupled than others?** Now each river is one unit (its mean peak r), and rivers with BFIHOST above 0.7 are compared with the rest.
+**Are groundwater-fed rivers less coupled than others?** Now each river is one unit (its mean same-day r), and rivers with BFIHOST above 0.7 are compared with the rest.
 
-![Mean peak r for groundwater-fed and other rivers, one point per river](man/figures/river13_groundwater_test.png)
+![Mean same-day r for groundwater-fed and other rivers, one point per river](man/figures/river13_groundwater_test.png)
 
 ```r
-ccf_test(st, "peak_r", contrast = "groundwater", levels = c("yes", "no"))
+ccf_test(st, "r0", contrast = "groundwater", levels = c("yes", "no"))
 #> independent units: Welch t-test and 9999 label shuffles, on Fisher z
-#>  level1 level2  n1  n2 mean1 mean2 estimate      p_t p_perm
-#>     yes     no 165 930 0.381 0.649   -0.372 3.72e-39  1e-04
-ccf_test(st, "peak_r", contrast = "groundwater", levels = c("yes", "no"), block = "area")
+#>  level1 level2  n1  n2 mean1 mean2 estimate     p_t p_perm
+#>     yes     no 165 930 0.199 0.459   -0.295 6.4e-41  1e-04
+ccf_test(st, "r0", contrast = "groundwater", levels = c("yes", "no"), block = "area")
 #> independent units: Welch t-test and 9999 label shuffles within area, on Fisher z
 ```
 
-(It also warns that 83 areas hold only one kind of river; those areas add nothing to the shuffle.) The t-test's p ≈ 10⁻³⁹ treats 1,095 rivers as independent, and they are not: neighbouring rivers share weather and geology. `block = "area"` shuffles the groundwater label only among rivers in the same hydrometric area, so groundwater rivers are compared with their neighbours. The difference holds (p < 0.001, the smallest 9,999 shuffles can show), and that is the number to report, not 10⁻³⁹. Splitting at 0.7 also throws information away: the groundwater share as a continuous measure gives Spearman ρ = −0.59 with peak r.
+The t-test's p ≈ 10⁻⁴¹ treats 1,095 rivers as independent, and they are not: neighbouring rivers share weather and geology. `block = "area"` shuffles the groundwater label only among rivers in the same hydrometric area, so groundwater rivers are compared with their neighbours. (It warns that 83 areas hold only one kind of river; those add nothing to the shuffle.) The difference holds (p < 0.001, the smallest 9,999 shuffles can show), and that is the number to report, not 10⁻⁴¹. Splitting at 0.7 also throws information away: the groundwater share as a continuous measure gives Spearman ρ = −0.55 with same-day r.
 
 The general rule: count the independent units correctly. Seasons of one river are paired by year (`pair_by`); repeated measurements of one unit are averaged first (`unit`); neighbouring units are compared within blocks (`block`).
 
