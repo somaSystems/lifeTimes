@@ -20,7 +20,7 @@ To take the shared part out instead of testing against it, `remove_shared = "reg
 
 ## Slow, persistent series
 
-Two independent series that each change slowly correlate by chance. Share of independent AR(1) pairs (90 points) with a "significant" lag-0 correlation at the 5% level ([script](https://github.com/somaSystems/reverb/blob/main/docs/false_positives.R)):
+Two independent series that each change slowly correlate by chance. Share of independent AR(1) pairs (90 points) with a "significant" lag-0 correlation at the 5% level ([script](https://github.com/somaSystems/lifeTimes/blob/main/docs/false_positives.R)):
 
 | Persistence (AR coefficient) | Plain CCF | `prewhiten = TRUE` |
 |---|---|---|

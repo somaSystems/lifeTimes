@@ -2,7 +2,7 @@
 
 * Renamed from lifeTimes: the package is for any pair of time series, not only
   biological ones. Function names are unchanged. A pkgdown website with
-  worked examples is at https://somasystems.github.io/reverb/.
+  worked examples is at https://somasystems.github.io/lifeTimes/.
 * `ccf_test()`: tests a difference in a feature between two groups, paired
   (`pair_by`) or between independent units (`unit`), with a permutation test
   that can shuffle within blocks (`block`), on Fisher z by default. It warns
