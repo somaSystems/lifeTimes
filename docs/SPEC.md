@@ -257,6 +257,19 @@ are used (a warning gives the number left out), so all summaries are over
 the same units. A mismatch in `lag_max`, `method`, `transform`, `min_obs` or
 the time step between `features` and `null` is an error.
 
+## 7a. Testing a difference (`ccf_test()`)
+
+- Values are transformed by `atanh` (clamped to |r| < 1) unless
+  `transform = "none"`; group means are reported back by `tanh`.
+- Paired (`pair_by`): values are averaged within (pair, level); incomplete
+  pairs are dropped; d = level1 - level2 per pair. `p_t` is a one-sample
+  t-test of d; `p_perm` uses `n_perm` random sign flips of d,
+  p = (1 + #|mean flipped| >= |mean d|) / (1 + n_perm).
+- Between groups: values are averaged within (unit, level) (`unit`, default:
+  each row); a unit in both levels is an error. `p_t` is Welch's t-test;
+  `p_perm` shuffles labels among units, within each `block` if given.
+- `estimate`, `conf_low`, `conf_high` are on the analysis scale.
+
 ## 8. Data
 
 `rivers`: daily rainfall (`rainfall`, mm... as recorded) and flow (`flow`,
