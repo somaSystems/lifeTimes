@@ -4,6 +4,12 @@
 
 - **Lucas Dent**. Author, maintainer, copyright holder.
 
+- **Adam Tyson**. Contributor.
+
+- **Chris Dunsby**. Contributor.
+
+- **Chris Bakal**. Contributor.
+
 ## Citation
 
 Source:
