@@ -2,7 +2,8 @@
 
 * `ccf_test()`: tests a difference in a feature between two groups, paired
   (`pair_by`) or between independent units (`unit`), with a permutation test
-  that can shuffle within blocks (`block`), on Fisher z by default.
+  that can shuffle within blocks (`block`), on Fisher z by default. It warns
+  when `peak_r` looks like noise (peaks scattered across lags).
 * `remove_shared` in `ccf_profiles()` and `ccf_null()`: removes the component
   shared by units of a stratum (e.g. cells in a well) before correlating, by
   regressing each unit on the leave-one-out stratum mean. Features report

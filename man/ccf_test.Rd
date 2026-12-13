@@ -70,6 +70,12 @@ counting independent units correctly.
     compared with their neighbours.
 }
 
+When `feature` is `"peak_r"` and the peaks of a group are scattered
+across lags (interquartile range of `peak_lag` above half of `lag_max`),
+there is probably no real peak, and `peak_r` is the largest wiggle of
+noise, positive or negative. A warning then suggests `r0` or another
+fixed lag.
+
 Correlations are bounded, so by default they are analysed on Fisher's z
 scale (`atanh`); group means are reported back on the r scale.
 }
