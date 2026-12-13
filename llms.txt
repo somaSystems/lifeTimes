@@ -1,4 +1,4 @@
-# reverb
+# reverbr
 
 Cross-correlation profiles and interpretable relationship features for
 paired time series, for example rainfall and river flow, or two signals
@@ -34,7 +34,7 @@ farmland in the Chilterns. White line: catchment boundary; dot: flow
 gauge; bar: 1 km. Sentinel-2, summer 2025 (contains modified Copernicus
 Sentinel data 2025); boundaries from the UK National River Flow Archive.
 
-reverb does one thing. For every unit (a cell, a track, a
+reverbr does one thing. For every unit (a cell, a track, a
 catchment-season) and every pair of variables, it:
 
 1.  puts the unit on an explicit time grid
@@ -51,7 +51,7 @@ On this page: [How rain becomes flow](#how-rain-becomes-flow) ·
 
 ## How rain becomes flow
 
-reverb measures how two time series are coupled. Each unit (here, one
+reverbr measures how two time series are coupled. Each unit (here, one
 river in one season) gets a cross-correlation profile r(k), the
 correlation of flow k days later with today’s rain. The peak’s height
 gives the coupling strength, and the lag at the peak gives the delay.
@@ -130,9 +130,9 @@ Peak r against BFIHOST, and peak lag against catchment area
 ### Comparison with pyspi
 
 pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise
-statistics. On the same rivers, it orders them as the reverb clusters
+statistics. On the same rivers, it orders them as the reverbr clusters
 do, and it predicts catchment properties better (groundwater share R²
-0.60 vs 0.48). reverb reports a few readable features (lag, strength)
+0.60 vs 0.48). reverbr reports a few readable features (lag, strength)
 and tests them against units that share an environment.
 
 ![The rivers in pyspi space, coloured by
@@ -224,30 +224,30 @@ distance suggests
 ## Next
 
 - [Is it
-  real?](https://somasystems.github.io/lifeTimes/articles/is-it-real.md):
+  real?](https://somasystems.github.io/reverbr/articles/is-it-real.md):
   shared environment and slow series, and what to do about them.
 - [Testing a
-  difference](https://somasystems.github.io/lifeTimes/articles/testing.md):
+  difference](https://somasystems.github.io/reverbr/articles/testing.md):
   comparing coupling between seasons or groups of rivers, counting
   independent units correctly.
-- [Reference](https://somasystems.github.io/lifeTimes/reference/index.md):
+- [Reference](https://somasystems.github.io/reverbr/reference/index.md):
   every function.
 - The river story above is also on [its own
-  page](https://somasystems.github.io/lifeTimes/articles/rivers.md), to
+  page](https://somasystems.github.io/reverbr/articles/rivers.md), to
   link to directly.
 
 ## Install
 
 ``` r
 
-remotes::install_github("somaSystems/lifeTimes")
+remotes::install_github("somaSystems/reverbr")
 ```
 
 ## Example: rainfall leads river flow
 
 ``` r
 
-library(reverb)
+library(reverbr)
 
 p <- ccf_profiles(rivers, flow ~ rainfall, unit = "key", time = "day",
                   groups = c("catchment", "season"))
@@ -265,30 +265,30 @@ Rain reaches the gauge after about a day in the small Ash catchment and
 two days in the Thames. This is a positive control with known physics,
 and it is one of the package’s tests.
 
-> reverb was called lifeTimes until version 0.2, a lean rewrite. The 0.1
-> interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
+> reverbr was called lifeTimes until version 0.2, a lean rewrite. The
+> 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
 
 # Package index
 
 ## All functions
 
-- [`ccf_compare()`](https://somasystems.github.io/lifeTimes/reference/ccf_compare.md)
+- [`ccf_compare()`](https://somasystems.github.io/reverbr/reference/ccf_compare.md)
   : Compare observed features with the null
-- [`ccf_features()`](https://somasystems.github.io/lifeTimes/reference/ccf_features.md)
+- [`ccf_features()`](https://somasystems.github.io/reverbr/reference/ccf_features.md)
   : Relationship features from cross-correlation profiles
-- [`ccf_grid()`](https://somasystems.github.io/lifeTimes/reference/ccf_grid.md)
+- [`ccf_grid()`](https://somasystems.github.io/reverbr/reference/ccf_grid.md)
   : How each unit is placed on the time grid
-- [`ccf_null()`](https://somasystems.github.io/lifeTimes/reference/ccf_null.md)
+- [`ccf_null()`](https://somasystems.github.io/reverbr/reference/ccf_null.md)
   : Null features from permuted units
-- [`ccf_profiles()`](https://somasystems.github.io/lifeTimes/reference/ccf_profiles.md)
+- [`ccf_profiles()`](https://somasystems.github.io/reverbr/reference/ccf_profiles.md)
   : Cross-correlation profiles per unit and pair
-- [`ccf_test()`](https://somasystems.github.io/lifeTimes/reference/ccf_test.md)
+- [`ccf_test()`](https://somasystems.github.io/reverbr/reference/ccf_test.md)
   : Test a difference in a feature between two groups
-- [`plot_ccf()`](https://somasystems.github.io/lifeTimes/reference/plot_ccf.md)
+- [`plot_ccf()`](https://somasystems.github.io/reverbr/reference/plot_ccf.md)
   : Plot cross-correlation profiles
-- [`plot_coupling()`](https://somasystems.github.io/lifeTimes/reference/plot_coupling.md)
+- [`plot_coupling()`](https://somasystems.github.io/reverbr/reference/plot_coupling.md)
   : Plot the coupling plane
-- [`rivers`](https://somasystems.github.io/lifeTimes/reference/rivers.md)
+- [`rivers`](https://somasystems.github.io/reverbr/reference/rivers.md)
   : Daily rainfall and river flow: a positive control
 
 # Articles
@@ -296,19 +296,19 @@ and it is one of the package’s tests.
 ### Articles
 
 - [Rainfall and river
-  flow](https://somasystems.github.io/lifeTimes/articles/rivers.md):
+  flow](https://somasystems.github.io/reverbr/articles/rivers.md):
 
   How rain becomes flow in 1,095 UK rivers: profiles, clusters, seasons,
   trends and neighbours.
 
 - [Is it
-  real?](https://somasystems.github.io/lifeTimes/articles/is-it-real.md):
+  real?](https://somasystems.github.io/reverbr/articles/is-it-real.md):
 
   Two things that make a cross-correlation look stronger than it is: a
   shared environment, and slow series.
 
 - [Testing a
-  difference](https://somasystems.github.io/lifeTimes/articles/testing.md):
+  difference](https://somasystems.github.io/reverbr/articles/testing.md):
 
   Comparing coupling between seasons of one river, or between groups of
   rivers, counting independent units correctly.

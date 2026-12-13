@@ -1,5 +1,5 @@
 # License
 
     YEAR: 2023
-    COPYRIGHT HOLDER: reverb authors
-    ORGANIZATION: reverb authors
+    COPYRIGHT HOLDER: reverbr authors
+    ORGANIZATION: reverbr authors

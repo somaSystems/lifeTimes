@@ -16,7 +16,7 @@ farmland in the Chilterns. White line: catchment boundary; dot: flow
 gauge; bar: 1 km. Sentinel-2, summer 2025 (contains modified Copernicus
 Sentinel data 2025); boundaries from the UK National River Flow Archive.
 
-reverb measures how two time series are coupled. Each unit (here, one
+reverbr measures how two time series are coupled. Each unit (here, one
 river in one season) gets a cross-correlation profile r(k), the
 correlation of flow k days later with today’s rain. The peak’s height
 gives the coupling strength, and the lag at the peak gives the delay.
@@ -96,9 +96,9 @@ Peak r against BFIHOST, and peak lag against catchment area
 ## Comparison with pyspi
 
 pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise
-statistics. On the same rivers, it orders them as the reverb clusters
+statistics. On the same rivers, it orders them as the reverbr clusters
 do, and it predicts catchment properties better (groundwater share R²
-0.60 vs 0.48). reverb reports a few readable features (lag, strength)
+0.60 vs 0.48). reverbr reports a few readable features (lag, strength)
 and tests them against units that share an environment.
 
 ![The rivers in pyspi space, coloured by
@@ -189,6 +189,6 @@ How much better or worse each river is predicted by its neighbours than
 distance suggests
 
 Next: [Is it
-real?](https://somasystems.github.io/lifeTimes/articles/is-it-real.md)
-and [Testing a
-difference](https://somasystems.github.io/lifeTimes/articles/testing.md).
+real?](https://somasystems.github.io/reverbr/articles/is-it-real.md) and
+[Testing a
+difference](https://somasystems.github.io/reverbr/articles/testing.md).

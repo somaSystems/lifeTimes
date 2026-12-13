@@ -1,11 +1,11 @@
 # Testing a difference
 
-[`ccf_test()`](https://somasystems.github.io/lifeTimes/reference/ccf_test.md)
+[`ccf_test()`](https://somasystems.github.io/reverbr/reference/ccf_test.md)
 compares a feature between two groups and makes you say what the
 independent units are. Correlations are bounded, so it works on Fisher’s
 z (`atanh`) and reports group means back as r. It gives a t-test and a
 permutation test side by side. The full script is
-[docs/testing.R](https://github.com/somaSystems/lifeTimes/blob/main/docs/testing.R).
+[docs/testing.R](https://github.com/somaSystems/reverbr/blob/main/docs/testing.R).
 
 These examples use the same-day correlation, `r0`, rather than `peak_r`.
 When a river has no real peak, `peak_r` picks the biggest wiggle of
