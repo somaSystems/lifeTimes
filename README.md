@@ -13,6 +13,10 @@ lifeTimes does one thing. For every unit (a cell, a track, a catchment-season) a
 
 It has no dependencies beyond base R; the two plotting functions use ggplot2 if it is installed.
 
+![The West Okement and Dun catchments from above](man/figures/river0_aerial.png)
+
+The two example catchments, at the same scale. Left: the West Okement above Vellake, 13 km² of granite moor on Dartmoor. Right: the Dun above Hungerford, 101 km² of chalk farmland and Savernake Forest. White line: catchment boundary; dot: flow gauge; bar: 2 km. Sentinel-2, 12 July 2025 (contains modified Copernicus Sentinel data 2025); boundaries from the UK National River Flow Archive.
+
 > Version 0.2 is a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
 
 ## Install
