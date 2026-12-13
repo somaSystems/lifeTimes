@@ -13,9 +13,11 @@ lifeTimes does one thing. For every unit (a cell, a track, a catchment-season) a
 
 It has no dependencies beyond base R; the two plotting functions use ggplot2 if it is installed.
 
-![The West Okement and Dun catchments from above](man/figures/river0_aerial.png)
+This example uses daily rainfall and river flow from the [UK National River Flow Archive](https://nrfa.ceh.ac.uk/) to compare the connection between rainfall and river flow in different rivers and catchments in the United Kingdom.
 
-The two example catchments, at the same scale. Left: the West Okement above Vellake, 13 km² of granite moor on Dartmoor. Right: the Dun above Hungerford, 101 km² of chalk farmland and Savernake Forest. White line: catchment boundary; dot: flow gauge; bar: 2 km. Sentinel-2, 12 July 2025 (contains modified Copernicus Sentinel data 2025); boundaries from the UK National River Flow Archive.
+![The West Okement and Ewelme Brook catchments from above](man/figures/river0_aerial.png)
+
+Two catchments of the same size (13 km²), at the same scale. Left: the West Okement, granite moor on Dartmoor. Right: Ewelme Brook, chalk farmland in the Chilterns. White line: catchment boundary; dot: flow gauge; bar: 1 km. Sentinel-2, summer 2025 (contains modified Copernicus Sentinel data 2025); boundaries from the UK National River Flow Archive.
 
 > Version 0.2 is a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
 
@@ -48,7 +50,7 @@ Rain reaches the gauge after about a day in the small Ash catchment and two days
 
 lifeTimes measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
 
-**Rain and flow.** Left: daily rain (bars) and flow (line) over winter 2000–01, each scaled to its own maximum. Right: their profiles. The West Okement drains 13 km² of Dartmoor granite and jumps with every storm, so its profile has a tall, sharp peak at lag 0. The Dun at Hungerford drains 101 km² of chalk; rain soaks into the aquifer and the river barely notices, so its profile is low and flat.
+**Rain and flow.** Left: daily rain (bars) and flow (line) over winter 2000–01, each scaled to its own maximum. Right: their profiles. Both catchments are 13 km². The West Okement runs off Dartmoor granite and jumps with every storm, so its profile has a tall, sharp peak at lag 0. Ewelme Brook is fed by chalk springs: rain soaks into the aquifer, the flow rises slowly all winter and ignores individual storms, so its profile is flat.
 
 ![Rain and flow for two rivers, and their cross-correlation profiles](man/figures/river1_concept.png)
 
