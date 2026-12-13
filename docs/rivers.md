@@ -4,7 +4,7 @@ The long version of the river case study in the [README](../README.md).
 
 lifeTimes measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
 
-**Rain and flow.** Left: daily rain (bars) and flow (line) over winter 2000–01, each scaled to its own maximum. Right: their profiles. The West Okement drains 13 km² of Dartmoor granite and jumps with every storm, so its profile has a tall, sharp peak at lag 0. The Dun at Hungerford drains 101 km² of chalk; rain soaks into the aquifer and the river barely notices, so its profile is low and flat.
+**Rain and flow.** Left: daily rain (bars) and flow (line) over winter 2000–01, each scaled to its own maximum. Right: their profiles. Both catchments are 13 km². The West Okement runs off Dartmoor granite and jumps with every storm, so its profile has a tall, sharp peak at lag 0. Ewelme Brook is fed by chalk springs: rain soaks into the aquifer, the flow rises slowly all winter and ignores individual storms, so its profile is flat.
 
 ![Rain and flow for two rivers, and their cross-correlation profiles](../man/figures/river1_concept.png)
 
