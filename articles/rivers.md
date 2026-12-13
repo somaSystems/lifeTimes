@@ -189,6 +189,6 @@ How much better or worse each river is predicted by its neighbours than
 distance suggests
 
 Next: [Is it
-real?](https://somasystems.github.io/reverb/articles/is-it-real.md) and
-[Testing a
-difference](https://somasystems.github.io/reverb/articles/testing.md).
+real?](https://somasystems.github.io/lifeTimes/articles/is-it-real.md)
+and [Testing a
+difference](https://somasystems.github.io/lifeTimes/articles/testing.md).
