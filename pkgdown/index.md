@@ -4,6 +4,8 @@
 
 <p class="lead" style="margin-bottom:.3rem"><strong>Two time series in → their coupling in time out:</strong> how strongly they move together, and which leads by how long.</p>
 
+<p>reverbr grew out of discussions with Adam Tyson, Chris Bakal and Chris Dunsby.</p>
+
 ![Daily rain and flow for one river, and its cross-correlation profile](reference/figures/river0_ccf.png)
 
 One river, one winter: from raw data to a cross-correlation profile. Left: daily rain (bars) and flow (line) for the West Okement on Dartmoor, winter 2000–01, each scaled to its own maximum. Right: r(k), the correlation of flow k days later with today's rain. The tall bar at k = 0 says flow rises the same day it rains.
