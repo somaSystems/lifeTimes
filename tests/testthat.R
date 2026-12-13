@@ -1,4 +1,4 @@
 library(testthat)
-library(lifeTimes)
+library(reverb)
 
-test_check("lifeTimes")
+test_check("reverb")

@@ -1,8 +1,8 @@
-# lifeTimes <img src="reference/figures/lifeTimesLogo.png" align="right" width="140" />
+# reverb <img src="reference/figures/logo.png" align="right" width="140" />
 
 Cross-correlation profiles and interpretable relationship features for paired time series, for example rainfall and river flow, or two signals in a tracked cell.
 
-lifeTimes does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
+reverb does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
 
 1. puts the unit on an explicit time grid
 2. computes the cross-correlation function (CCF)
@@ -27,13 +27,13 @@ Two catchments of the same size (13 km²), at the same scale. Left: the West Oke
 ## Install
 
 ```r
-remotes::install_github("somaSystems/lifeTimes")
+remotes::install_github("somaSystems/reverb")
 ```
 
 ## Example: rainfall leads river flow
 
 ```r
-library(lifeTimes)
+library(reverb)
 
 p <- ccf_profiles(rivers, flow ~ rainfall, unit = "key", time = "day",
                   groups = c("catchment", "season"))
@@ -49,4 +49,4 @@ plot_coupling(f, colour = "catchment", facet = "season")
 
 Rain reaches the gauge after about a day in the small Ash catchment and two days in the Thames. This is a positive control with known physics, and it is one of the package's tests.
 
-> Version 0.2 is a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
+> reverb was called lifeTimes until version 0.2, a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.

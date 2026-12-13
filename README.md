@@ -1,10 +1,12 @@
-# lifeTimes
+# reverb
 
-<img src="man/figures/lifeTimesLogo.png" align="right" width="140" />
+**Website, with worked examples: <https://somasystems.github.io/reverb/>**
+
+<img src="man/figures/logo.png" align="right" width="140" />
 
 Cross-correlation profiles and interpretable relationship features for paired time series, for example rainfall and river flow, or two signals in a tracked cell.
 
-lifeTimes does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
+reverb does one thing. For every unit (a cell, a track, a catchment-season) and every pair of variables, it:
 
 1. puts the unit on an explicit time grid
 2. computes the cross-correlation function (CCF)
@@ -19,18 +21,18 @@ This example uses daily rainfall and river flow from the [UK National River Flow
 
 Two catchments of the same size (13 km²), at the same scale. Left: the West Okement, granite moor on Dartmoor. Right: Ewelme Brook, chalk farmland in the Chilterns. White line: catchment boundary; dot: flow gauge; bar: 1 km. Sentinel-2, summer 2025 (contains modified Copernicus Sentinel data 2025); boundaries from the UK National River Flow Archive.
 
-> Version 0.2 is a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
+> reverb was called lifeTimes until version 0.2, a lean rewrite. The 0.1 interface (`lts_in()` and the summary tables) is at tag `v0.1.1`.
 
 ## Install
 
 ```r
-remotes::install_github("somaSystems/lifeTimes", ref = "modernTimes")
+remotes::install_github("somaSystems/reverb")
 ```
 
 ## Example: rainfall leads river flow
 
 ```r
-library(lifeTimes)
+library(reverb)
 
 p <- ccf_profiles(rivers, flow ~ rainfall, unit = "key", time = "day",
                   groups = c("catchment", "season"))
@@ -48,7 +50,7 @@ Rain reaches the gauge after about a day in the small Ash catchment and two days
 
 ## Rivers: how rain becomes flow
 
-lifeTimes measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
+reverb measures how two time series are coupled. Each unit (here, one river in one season) gets a cross-correlation profile r(k), the correlation of flow k days later with today's rain. The peak's height gives the coupling strength, and the lag at the peak gives the delay. Data: NRFA daily flow and catchment rainfall for 1,095 UK rivers, 1990–2020, in 129,010 season-long units.
 
 **Rain and flow.** Left: daily rain (bars) and flow (line) over winter 2000–01, each scaled to its own maximum. Right: their profiles. Both catchments are 13 km². The West Okement runs off Dartmoor granite and jumps with every storm, so its profile has a tall, sharp peak at lag 0. Ewelme Brook is fed by chalk springs: rain soaks into the aquifer, the flow rises slowly all winter and ignores individual storms, so its profile is flat.
 
@@ -78,7 +80,7 @@ lifeTimes measures how two time series are coupled. Each unit (here, one river i
 
 ![Peak r against BFIHOST, and peak lag against catchment area](man/figures/river5_drivers.png)
 
-**Comparison with pyspi.** pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the lifeTimes clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). lifeTimes reports a few readable features (lag, strength) and tests them against units that share an environment.
+**Comparison with pyspi.** pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the reverb clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). reverb reports a few readable features (lag, strength) and tests them against units that share an environment.
 
 ![The rivers in pyspi space, coloured by cluster](man/figures/river6_pyspi.png)
 

@@ -1,4 +1,4 @@
-suppressMessages(library(lifeTimes))
+suppressMessages(library(reverb))
 set.seed(1); n <- 90; U <- 2000
 res <- sapply(c(0, 0.5, 0.8, 0.95), function(phi) {
   d <- do.call(rbind, lapply(seq_len(U), function(u) {

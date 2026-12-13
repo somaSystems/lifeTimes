@@ -14,7 +14,6 @@
 ^CRAN-SUBMISSION$
 ^\.DS_Store$
 ^man/figures/.*\.svg$
-^man/figures/lifeTimes_wordmark\.png$
 ^_pkgdown\.yml$
 ^_site$
 ^pkgdown$
