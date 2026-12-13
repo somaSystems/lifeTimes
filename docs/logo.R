@@ -5,7 +5,7 @@ hexdraw <- function(bg, border, tri, trifill, wave, wavefill, word, s = 1) {
   a <- seq(90, 450, by = 60) * pi / 180
   hx <- 0.5 + 0.5 * H * cos(a); hy <- 0.5 * H + 0.5 * H * sin(a)
   grid.polygon(hx, hy, default.units = "native", gp = gpar(fill = bg, col = border, lwd = 16 * s, linejoin = "round"))
-  y0 <- 0.57; xs <- c(0.27, 0.58); hs <- c(0.30, 0.23); w <- 0.12
+  y0 <- 0.55; xs <- c(0.27, 0.58); hs <- c(0.30, 0.23); w <- 0.12
   for (i in 1:2) {
     tx <- c(xs[i] - w, xs[i], xs[i] + w); ty <- c(y0, y0 + hs[i], y0)
     gx <- seq(xs[i] - 0.07, xs[i] + 0.25, length.out = 200)
@@ -15,7 +15,7 @@ hexdraw <- function(bg, border, tri, trifill, wave, wavefill, word, s = 1) {
     grid.lines(tx, ty, default.units = "native", gp = gpar(col = tri, lwd = 9 * s, linejoin = "round", lineend = "round"))
     grid.lines(gx, gy, default.units = "native", gp = gpar(col = wave, lwd = 9 * s, lineend = "round"))
   }
-  grid.text("reverb", 0.5, 0.33, default.units = "native", gp = gpar(fontfamily = "Charter", fontsize = 56 * s, col = word))
+  grid.text("reverb", 0.5, 0.39, default.units = "native", gp = gpar(fontfamily = "Charter", fontsize = 52 * s, col = word))
   popViewport()
 }
 al <- function(col, a) grDevices::adjustcolor(col, alpha.f = a)
