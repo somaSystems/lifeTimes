@@ -41,9 +41,9 @@ navbar:
 articles:
 - title: Articles
   contents:
-  - rivers
-  - is-it-real
-  - testing
+  - articles/rivers
+  - articles/is-it-real
+  - articles/testing
 
 home:
   sidebar:
