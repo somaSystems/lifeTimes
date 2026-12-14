@@ -1,0 +1,85 @@
+---
+title: "Reading a lag"
+description: >
+  Why look at coupling with a delay, how to read a cross-correlation profile, and how reverbr relates to other time-series tools.
+---
+
+Living systems rarely respond instantly. Rain falls and a river rises later. At the edge of a moving cell, RhoA switches on, and Rac1 follows about 40 seconds later. A female fly speeds up, and the courting male matches her about a tenth of a second later.
+
+An ordinary correlation asks whether two things move together at the same moment. When the link comes with a delay, that correlation can be close to zero even though the two are tightly coupled. A cross-correlation asks the same question at every delay. It slides one series past the other and records the correlation at each offset. The result is a profile. It shows how strong the link is, how long it takes, and which side moves first.
+
+![Four scales of delayed coupling, each placed on one time axis by its lag](../reference/figures/scales.png)
+
+The same idea appears at four scales, with delays from a tenth of a second to a day. The traces are schematic, but the lags are measured:
+
+- **Flies:** courtship tracking data from Calhoun, Pillow and Murthy (2019), analysed with reverbr.
+- **Rho GTPases:** Machacek et al. (2009).
+- **Cells:** a public WM266.4 melanoma tracking dataset, analysed with reverbr.
+- **Rivers:** the rivers in this package.
+
+None of this is new. Cross-correlation is a textbook method, and R has had `stats::ccf()` for decades. What reverbr adds is the bookkeeping for real experiments, where there may be thousands of cells, rivers or animals, several conditions, and more than one pair of measurements. It computes a profile for every unit and reduces it to a few features. It then compares those features between groups, or against a null that keeps each unit's own rhythm.
+
+## Reading a profile
+
+reverbr computes r(k) = cor(y(t + k), x(t)) for each unit. In `flow ~ rainfall`, x is rain and y is flow.
+
+- **Peak at k > 0:** x leads, and y follows k steps later.
+- **Peak at k < 0:** y leads.
+- **Peak at 0:** the two move together, at least at the rate you sampled. The West Okement peaks at lag 0 because it answers rain within hours, and the data are daily. Finer sampling might still find a leader.
+- **Height and sign:** the height is the strength of the coupling (`peak_r`, or `r0` at lag 0). The sign says whether the two rise together, or one rises as the other falls.
+- **Width:** how long the influence lasts. A flashy upland stream gives a narrow spike, while a groundwater-fed river gives a low, wide hump. A persistent x also widens peaks and adds correlation at negative lags. Wet spells do this for rain, which is one reason to use `prewhiten = TRUE`.
+- **Peak at the edge:** if `at_boundary` is `TRUE`, the true peak may lie beyond `lag_max`, so raise it.
+- **Lean:** `asym` compares the mean r at positive and negative lags. It is greater than zero when x tends to lead.
+
+[Rainfall and river flow](rivers.html) shows these profiles for two rivers of the same size on different rock.
+
+## What a lag does not tell you
+
+1. **It does not prove cause.** A third thing can drive both series at different speeds. When units share an environment, test against other units (`ccf_null()`, `ccf_compare()`) or remove the shared part (`remove_shared`). See [Is it real?](is-it-real.html).
+2. **Slow series correlate by chance.** Two independent, persistent series often show a "significant" correlation. `prewhiten = TRUE` filters out each series' own memory first ([Is it real?](is-it-real.html)).
+3. **The biggest peak is biased upwards.** `peak_r` always finds something, even in a flat profile. To compare groups, test a lag fixed in advance, such as `r0`, with `ccf_test()`. See [Testing a difference](testing.html).
+4. **Lags shorter than one time step can't be resolved.** With daily data, a river that answers in six hours looks the same as one that answers at once.
+
+## Background
+
+The idea that causes come before effects goes back at least to Hume. Later accounts of causation kept time order as one clue to direction (Reichenbach; Good; Pearl and Verma). A lag is only that clue. It narrows the possibilities, but it does not settle them.
+
+Statisticians soon learned that time series fool ordinary correlation. Yule (1926) asked why unrelated series so often seem correlated, and the answer is that each one depends on its own past. Prewhitening, from the Box and Jenkins approach, is still the standard remedy.
+
+In biology, cross-correlation has two long-standing uses:
+
+- **Molecules:** fluorescence cross-correlation spectroscopy detects two labelled molecules moving through a small volume together (Bacia and Schwille 2007). It has been used for paxillin–FAK complexes in nascent adhesions (Choi et al. 2011) and cyclin B1–Cdk1 binding through the cell cycle (Barbiero et al. 2022).
+- **Moving cells:** Danuser and colleagues cross-correlated force, protrusion and signalling at the cell edge. They showed how intracellular forces fluctuate during protrusion (Ji, Lim and Danuser 2008) and the order in which Rho GTPases switch on (Machacek et al. 2009). They also ranked redundant actin assembly factors without drugs or knockouts (Lee et al. 2015), and timed GEF-H1 activation against microtubules (Azoitei et al. 2019).
+
+## Related tools
+
+Much of the careful work on comparing time-series methods comes from Ben Fulcher and colleagues. Their tools take a different approach from reverbr. Instead of reading one interpretable measure, they compute many, and let the data show which ones matter.
+
+| Tool | Looks at | What it computes |
+|---|---|---|
+| [hctsa](https://doi.org/10.1016/j.cels.2017.10.001) | one series | over 7,700 features from across the time-series literature (MATLAB) |
+| [catch22](https://doi.org/10.1007/s10618-019-00647-x) | one series | 22 fast, minimally redundant features chosen from hctsa |
+| [theft](https://journal.r-project.org/articles/RJ-2025-023/) | one series | one R interface to catch22, feasts, tsfeatures, tsfresh, TSFEL and Kats; theftdlc classifies and projects |
+| [pyspi](https://github.com/DynamicsAndNeuralSystems/pyspi) | a pair of series | over 200 statistics of pairwise interaction, cross-correlation among them (Python) |
+| reverbr | a pair of series, across many units and conditions | cross-correlation profiles and features, with prewhitening, shared-environment controls and tests (R) |
+
+pyspi is the closest relative, since both look at pairs. On the rivers in this package, pyspi groups the rivers much as reverbr's clusters do. It also predicts catchment properties better ([Rainfall and river flow](rivers.html#comparison-with-pyspi)). The two answer different questions: pyspi shows which of many statistics carry signal, and reverbr reads one statistic's lag and strength directly.
+
+They work well together. Running pyspi or theft first can show which kinds of statistic separate your conditions. If lagged linear coupling is among them, reverbr can read the lag, test it and plot it.
+
+## References
+
+- Azoitei ML et al. (2019). Spatiotemporal dynamics of GEF-H1 activation controlled by microtubule- and Src-mediated pathways. *J Cell Biol* 218:3077–3097. <https://doi.org/10.1083/jcb.201812073>
+- Bacia K, Schwille P (2007). Practical guidelines for dual-color fluorescence cross-correlation spectroscopy. *Nat Protoc* 2:2842–2856. <https://doi.org/10.1038/nprot.2007.410>
+- Barbiero M et al. (2022). Cell cycle-dependent binding between cyclin B1 and Cdk1 revealed by time-resolved fluorescence correlation spectroscopy. *Open Biol* 12:220057. <https://doi.org/10.1098/rsob.220057>
+- Box GEP, Jenkins GM (1970). *Time Series Analysis: Forecasting and Control.* Holden-Day.
+- Calhoun AJ, Pillow JW, Murthy M (2019). Data: <https://doi.org/10.34770/1zrh-7p66>
+- Choi CK et al. (2011). Cross-correlated fluctuation analysis reveals phosphorylation-regulated paxillin-FAK complexes in nascent adhesions. *Biophys J* 100:583–592. <https://doi.org/10.1016/j.bpj.2010.12.3719>
+- Cliff OM, Bryant AG, Lizier JT, Tsuchiya N, Fulcher BD (2023). Unifying pairwise interactions in complex dynamics. *Nat Comput Sci* 3. <https://doi.org/10.1038/s43588-023-00519-x>
+- Fulcher BD, Jones NS (2017). hctsa: a computational framework for automated time-series phenotyping using massive feature extraction. *Cell Systems* 5:527–531. <https://doi.org/10.1016/j.cels.2017.10.001>
+- Henderson T, Fulcher BD (2025). Feature-based time-series analysis in R using the theft ecosystem. *The R Journal* 17(3):43–68. <https://doi.org/10.32614/RJ-2025-023>
+- Ji L, Lim J, Danuser G (2008). Fluctuations of intracellular forces during cell protrusion. *Nat Cell Biol* 10:1393–1400. <https://doi.org/10.1038/ncb1797>
+- Lee K et al. (2015). Functional hierarchy of redundant actin assembly factors revealed by fine-grained registration of intrinsic image fluctuations. *Cell Systems* 1:37–50. <https://doi.org/10.1016/j.cels.2015.07.001>
+- Lubba CH et al. (2019). catch22: CAnonical Time-series CHaracteristics. *Data Min Knowl Discov* 33:1821–1852. <https://doi.org/10.1007/s10618-019-00647-x>
+- Machacek M et al. (2009). Coordination of Rho GTPase activities during cell protrusion. *Nature* 461:99–103. <https://doi.org/10.1038/nature08242>
+- Yule GU (1926). Why do we sometimes get nonsense-correlations between time-series? *J R Stat Soc* 89:1–63.
