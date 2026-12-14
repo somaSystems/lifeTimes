@@ -12,31 +12,31 @@ reverbr measures how two time series are coupled. Each unit (here, one river in 
 
 ![One season, every season of one river, every river](../man/figures/river2_buildup.png)
 
-**Five shapes.** Each grey line is one river's mean profile; the coloured line is the cluster mean. Clustering on profile shape gives five groups:
+**Five shapes.** Each grey line is one river's mean profile; the coloured line is the cluster mean. The profiles here are prewhitened (`prewhiten = TRUE`): each series' own persistence is filtered out first, so the shapes show how flow answers new rain. About a third of rivers (35%) land in a different cluster than with plain profiles. Clustering on profile shape gives five groups:
 
 | Cluster | Shape | Rivers |
 |---|---|---|
-| C1 | flashy, peak on the same day | 140 |
-| C2 | peak the next day | 417 |
-| C3 | peak the next day, weaker | 241 |
-| C4 | delayed, with a long tail | 197 |
-| C5 | little response: groundwater-fed or reservoir-controlled | 100 |
+| C1 | flashy, peak on the same day | 285 |
+| C2 | peak the next day | 260 |
+| C3 | peak the next day, weaker | 296 |
+| C4 | slow, peak a day or two late | 141 |
+| C5 | hardly responds: groundwater-fed or reservoir-controlled | 113 |
 
 ![Mean profile of each cluster](../man/figures/river3_clusters.png)
 
-**Where the clusters are.** C1 (flashy) sits in the western uplands and in urban London; C2 is everywhere; C3 is mostly the Midlands, East Anglia and eastern Scotland; C4 (delayed) is Wales, the Welsh Marches and the Southwest. C5 is the southern and eastern chalk (75 rivers with BFIHOST above 0.7), plus 11 reservoir outflows such as Clywedog, Tryweryn, Vyrnwy and the North Tyne below Kielder.
+**Where the clusters are.** C1 (flashy) sits in the western and northern uplands, Northern Ireland and urban London; C2 is everywhere; C3 is mostly lowland England and eastern Scotland; C4 (slow) is mostly the Midlands, the Thames basin and East Anglia. C5 is the southern and eastern chalk (91 rivers with BFIHOST above 0.7), plus 11 reservoir outflows such as Clywedog, Tryweryn, Vyrnwy and the North Tyne below Kielder.
 
 ![The rivers of each cluster on the map](../man/figures/river4_cluster_map.png)
 
-**What sets the shape.** Geology sets the strength: coupling falls as the share of flow from groundwater (BFIHOST) rises (Spearman ρ = −0.59). Size sets the delay: bigger catchments respond later (ρ = 0.47 between catchment area and mean peak lag). Colours are the clusters above.
+**What sets the shape.** Geology sets the strength: coupling falls as the share of flow from groundwater (BFIHOST) rises (Spearman ρ = −0.52). Size sets the delay: bigger catchments respond later (ρ = 0.49 between catchment area and mean peak lag). Colours are the clusters above.
 
 ![Peak r against BFIHOST, and peak lag against catchment area](../man/figures/river5_drivers.png)
 
-**Comparison with pyspi.** pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the reverbr clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48). reverbr reports a few readable features (lag, strength) and tests them against units that share an environment.
+**Comparison with pyspi.** pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the same rivers, it orders them as the reverbr clusters do, and it predicts catchment properties better (groundwater share R² 0.60 vs 0.48, from plain profiles). reverbr reports a few readable features (lag, strength) and tests them against units that share an environment.
 
 ![The rivers in pyspi space, coloured by cluster](../man/figures/river6_pyspi.png)
 
-**Clusters and seasons.** `prewhiten = TRUE` separates real coupling from the persistence of rain spells. Left: mean peak r per season for each cluster. Right: the share of each cluster's rivers by the season in which they couple hardest (χ² = 173, p < 10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in spring and summer, dry soils absorb the rain. The flashy cluster (C1) stays coupled all year, and a third of its rivers peak in summer, when storms still reach the channel. C5 almost stops responding in summer and peaks in autumn, when groundwater and reservoirs refill.
+**Clusters and seasons.** `prewhiten = TRUE` separates real coupling from the persistence of rain spells. Left: mean peak r per season for each cluster. Right: the share of each cluster's rivers by the season in which they couple hardest (χ² = 162, p < 10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in spring and summer, dry soils absorb the rain. The flashy cluster (C1) stays coupled all year, and a quarter of its rivers peak in summer, when storms still reach the channel. C5 almost stops responding in summer and peaks in autumn, when groundwater and reservoirs refill.
 
 ![Coupling by season for each cluster](../man/figures/river7_cluster_season.png)
 
