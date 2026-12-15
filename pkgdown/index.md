@@ -77,7 +77,7 @@ pyspi (Cliff, Fulcher et al. 2023) computes over 200 pairwise statistics. On the
 
 ### Clusters and seasons
 
-`prewhiten = TRUE` separates real coupling from the persistence of rain spells. Left: mean peak r per season for each cluster. Right: the share of each cluster's rivers by the season in which they couple hardest (χ² = 173, p < 10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in spring and summer, dry soils absorb the rain. The flashy cluster (C1) stays coupled all year, and a third of its rivers peak in summer, when storms still reach the channel. C5 almost stops responding in summer and peaks in autumn, when groundwater and reservoirs refill.
+We used `prewhiten = TRUE` to account for runs of wet days. Left: mean peak r per season for each cluster. Right: the share of each cluster's rivers by the season in which they couple hardest (χ² = 173, p < 10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in spring and summer, dry soils absorb the rain. The flashy cluster (C1) stays coupled all year, and a third of its rivers peak in summer, when storms still reach the channel. C5 almost stops responding in summer and peaks in autumn, when groundwater and reservoirs refill.
 
 ![Coupling by season for each cluster](reference/figures/river7_cluster_season.png)
 
@@ -104,6 +104,8 @@ Daily flow, 1995–2024, for 1,053 rivers: about 550,000 pairs of gauges on diff
 For each river, the mean over its neighbours within 60 km of the observed correlation minus the typical correlation at that distance. Blue rivers are predicted better than distance alone suggests: the wet west, where rivers share the same frontal rain. Pink rivers are predicted worse: chalk streams, urban rivers and, worst of all, reservoir outflows (Clywedog, Tryweryn, the North Tyne below Kielder, the Lower Bann below Lough Neagh), whose flow is set by groundwater or dam releases rather than by the rain their neighbours get. Some close pairs are a tributary and the river it feeds; without catchment boundaries these are not separated out.
 
 ![How much better or worse each river is predicted by its neighbours than distance suggests](reference/figures/river11_exceptions_map.png)
+
+**Prewhitening.** We used the original rainfall and flow records for the opening examples, the five river groups and their map. For the seasonal comparisons and long-term trends, we prewhitened both series using a filter fitted to rainfall. We kept the original group assignments.
 
 ## Next
 
