@@ -1,5 +1,8 @@
 suppressMessages({library(data.table); library(reverbr)})
-d <- fread(cmd = "gzip -dc /Users/lucasdent/Documents/Untold_Labs/Collaborations/reverb_claude/data_river_nrfa/combined.csv.gz")[station %in% c(50005, 39065)]
+# Run from the repository root or set REVERBR_DATA_DIR to the external data directory.
+data_dir <- Sys.getenv("REVERBR_DATA_DIR", unset = "..")
+rain_flow_file <- file.path(data_dir, "data_river_nrfa", "combined.csv.gz")
+d <- fread(cmd = paste("gzip -dc", shQuote(rain_flow_file)))[station %in% c(50005, 39065)]
 d <- d[date >= as.IDate("1990-12-01") & date <= as.IDate("2020-11-30")]
 m <- month(d$date); d[, season := c("winter","winter","spring","spring","spring","summer","summer","summer","autumn","autumn","autumn","winter")[m]]
 d[, syear := year(date) - (m %in% 1:2)][, key := paste(station, season, syear)][, day := as.integer(date - min(date)), by = key]
@@ -12,7 +15,7 @@ for (s in c(50005, 39065)) {
   cat(s, "years", nrow(w), "median r0 winter", round(median(w$winter), 2), "summer", round(median(w$summer), 2),
       "| paired t on Fisher z: p =", signif(t.test(dz)$p.value, 2), "| Wilcoxon signed-rank: p =", signif(wilcox.test(dz)$p.value, 2), "\n")
 }
-st <- fread("/Users/lucasdent/Documents/Untold_Labs/Collaborations/reverb_claude/river_example/station_coupling.csv")[!is.na(bfihost) & !is.na(r0)]
+st <- fread(file = file.path(data_dir, "river_example", "station_coupling.csv"))[!is.na(bfihost) & !is.na(r0)]
 st[, gw := bfihost > 0.7]; z <- atanh(st$r0)
 obs <- mean(z[st$gw]) - mean(z[!st$gw])
 cat("\ngroundwater (BFIHOST>0.7) n =", sum(st$gw), "vs other n =", sum(!st$gw), ": median r0", round(median(st$r0[st$gw]), 2), "vs", round(median(st$r0[!st$gw]), 2), "\n")

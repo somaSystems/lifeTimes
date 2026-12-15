@@ -1,5 +1,8 @@
 suppressMessages({library(data.table); library(reverbr)})
-d <- fread(cmd = "gzip -dc /Users/lucasdent/Documents/Untold_Labs/Collaborations/reverb_claude/data_river_nrfa/combined.csv.gz")
+# Run from the repository root or set REVERBR_DATA_DIR to the external data directory.
+data_dir <- Sys.getenv("REVERBR_DATA_DIR", unset = "..")
+rain_flow_file <- file.path(data_dir, "data_river_nrfa", "combined.csv.gz")
+d <- fread(cmd = paste("gzip -dc", shQuote(rain_flow_file)))
 d <- d[(date >= as.IDate("2000-12-01") & date <= as.IDate("2001-02-28")) | (date >= as.IDate("2001-06-01") & date <= as.IDate("2001-08-31"))]
 d[, season := fifelse(month(date) %in% c(12, 1, 2), "winter", "summer")][, syear := 2000L][, area := station %/% 1000]
 d <- d[d[, .N, by = .(station, season)][N >= 80], on = .(station, season)]
