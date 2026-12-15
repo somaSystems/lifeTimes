@@ -50,5 +50,5 @@ home:
 
 footer:
   structure:
-    left: built_with
-    right: []
+    left: package
+    right: built_with
