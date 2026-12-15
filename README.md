@@ -92,7 +92,7 @@ reverbr measures how two time series are coupled. Each unit (here, one river in 
 
 ![The rivers in pyspi space, coloured by cluster](man/figures/river6_pyspi.png)
 
-**Clusters and seasons.** `prewhiten = TRUE` separates real coupling from the persistence of rain spells. Left: mean peak r per season for each cluster. Right: the share of each cluster's rivers by the season in which they couple hardest (χ² = 173, p < 10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in spring and summer, dry soils absorb the rain. The flashy cluster (C1) stays coupled all year, and a third of its rivers peak in summer, when storms still reach the channel. C5 almost stops responding in summer and peaks in autumn, when groundwater and reservoirs refill.
+**Clusters and seasons.** We used `prewhiten = TRUE` to account for runs of wet days. Left: mean peak r per season for each cluster. Right: the share of each cluster's rivers by the season in which they couple hardest (χ² = 173, p < 10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in spring and summer, dry soils absorb the rain. The flashy cluster (C1) stays coupled all year, and a third of its rivers peak in summer, when storms still reach the channel. C5 almost stops responding in summer and peaks in autumn, when groundwater and reservoirs refill.
 
 ![Coupling by season for each cluster](man/figures/river7_cluster_season.png)
 
@@ -111,6 +111,8 @@ reverbr measures how two time series are coupled. Each unit (here, one river in 
 **Where neighbours fail.** For each river, the mean over its neighbours within 60 km of the observed correlation minus the typical correlation at that distance. Blue rivers are predicted better than distance alone suggests: the wet west, where rivers share the same frontal rain. Pink rivers are predicted worse: chalk streams, urban rivers and, worst of all, reservoir outflows (Clywedog, Tryweryn, the North Tyne below Kielder, the Lower Bann below Lough Neagh), whose flow is set by groundwater or dam releases rather than by the rain their neighbours get. Some close pairs are a tributary and the river it feeds; without catchment boundaries these are not separated out.
 
 ![How much better or worse each river is predicted by its neighbours than distance suggests](man/figures/river11_exceptions_map.png)
+
+**Prewhitening.** We used the original rainfall and flow records for the opening examples, the five river groups and their map. For the seasonal comparisons and long-term trends, we prewhitened both series using a filter fitted to rainfall. We kept the original group assignments.
 
 ## Is it real?
 
@@ -135,7 +137,7 @@ To take the shared part out instead of testing against it, `remove_shared = "reg
 | 0.8 | 34% | 6% |
 | 0.95 | 61% | 5% |
 
-`prewhiten = TRUE` filters out each series' own persistence before correlating.
+`prewhiten = TRUE` fits a filter to the predictor series and applies it to both series before calculating the correlations.
 
 ## Testing a difference
 
