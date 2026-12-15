@@ -7,9 +7,6 @@ in a tracked cell.
 **Two time series in → their coupling in time out:** how strongly they
 move together, and which leads by how long.
 
-reverbr grew out of discussions with Adam Tyson, Chris Bakal and Chris
-Dunsby.
-
 ![Daily rain and flow for one river, and its cross-correlation
 profile](reference/figures/river0_ccf.png)
 
