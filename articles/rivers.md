@@ -108,14 +108,14 @@ The rivers in pyspi space, coloured by cluster
 
 ## Clusters and seasons
 
-`prewhiten = TRUE` separates real coupling from the persistence of rain
-spells. Left: mean peak r per season for each cluster. Right: the share
-of each cluster’s rivers by the season in which they couple hardest (χ²
-= 173, p \< 10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in
-spring and summer, dry soils absorb the rain. The flashy cluster (C1)
-stays coupled all year, and a third of its rivers peak in summer, when
-storms still reach the channel. C5 almost stops responding in summer and
-peaks in autumn, when groundwater and reservoirs refill.
+We used `prewhiten = TRUE` to account for runs of wet days. Left: mean
+peak r per season for each cluster. Right: the share of each cluster’s
+rivers by the season in which they couple hardest (χ² = 173, p \<
+10⁻¹⁵). The slow clusters (C3, C4) are winter rivers: in spring and
+summer, dry soils absorb the rain. The flashy cluster (C1) stays coupled
+all year, and a third of its rivers peak in summer, when storms still
+reach the channel. C5 almost stops responding in summer and peaks in
+autumn, when groundwater and reservoirs refill.
 
 ![Coupling by season for each
 cluster](../reference/figures/river7_cluster_season.png)
@@ -187,6 +187,15 @@ than distance suggests](../reference/figures/river11_exceptions_map.png)
 
 How much better or worse each river is predicted by its neighbours than
 distance suggests
+
+**Prewhitening.** We used the original rainfall and flow records for the
+West Okement and Ewelme Brook examples and for the five response groups.
+Those groups also supply the colours on the map and the pyspi plot. The
+206 pyspi measures use the original records.
+
+For the seasonal comparisons and long-term trends, we fitted a filter to
+rainfall and applied it to both rainfall and flow before calculating
+each cross-correlation. We kept the original group assignments.
 
 Next: [Is it
 real?](https://somasystems.github.io/reverbr/articles/is-it-real.md) and
