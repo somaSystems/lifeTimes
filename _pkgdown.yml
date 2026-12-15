@@ -46,8 +46,9 @@ articles:
 
 home:
   sidebar:
-    structure: [links, license, citation, authors, dev]
+    structure: [links, license, dev]
 
-authors:
-  sidebar:
-    roles: [aut, cre, ctb]
+footer:
+  structure:
+    left: built_with
+    right: []
