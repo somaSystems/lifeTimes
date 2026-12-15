@@ -30,6 +30,8 @@ navbar:
     articles:
       text: Articles
       menu:
+      - text: Reading a lag
+        href: articles/reading-a-lag.html
       - text: Rainfall and river flow
         href: articles/rivers.html
       - text: Is it real?
@@ -40,6 +42,7 @@ navbar:
 articles:
 - title: Articles
   contents:
+  - articles/reading-a-lag
   - articles/rivers
   - articles/is-it-real
   - articles/testing
