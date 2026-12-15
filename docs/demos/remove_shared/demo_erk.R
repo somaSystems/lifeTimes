@@ -1,5 +1,9 @@
 suppressMessages({library(data.table); library(parallel); library(reverbr)})
-d <- fread("/Users/lucasdent/Documents/Untold_Labs/Collaborations/reverb_claude/data_erk_codex/raw/mendeley/data_forCNN/ErkAkt_6GF_len240_repl2/dataset.csv")
+# Run from the repository root or set REVERBR_DATA_DIR to the external data directory.
+data_dir <- Sys.getenv("REVERBR_DATA_DIR", unset = "..")
+erk_file <- file.path(data_dir, "data_erk_codex", "raw", "mendeley", "data_forCNN",
+                      "ErkAkt_6GF_len240_repl2", "dataset.csv")
+d <- fread(file = erk_file)
 ids <- tstrsplit(d$ID, "_"); meta <- data.table(cell = d$ID, rep = ids[[1]], gf = ids[[2]], well = paste(ids[[1]], ids[[2]], ids[[3]], sep = "_"))
 E <- as.matrix(d[, grep("^ERK_", names(d)), with = FALSE]); A <- as.matrix(d[, grep("^AKT_", names(d)), with = FALSE]); rm(d)
 L <- data.table(cell = rep(meta$cell, each = 600), frame = rep(0:599, nrow(meta)), ERK = as.vector(t(E)), AKT = as.vector(t(A)))[!is.na(ERK) & !is.na(AKT)]
